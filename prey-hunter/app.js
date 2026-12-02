@@ -10,7 +10,7 @@
   const hasGsap = !!(window.gsap && window.ScrollTrigger);
   if (reduced || !hasGsap) document.documentElement.classList.add("reduced");
 
-  if (window.Solicitud) Solicitud.init({ brand: D.brand, email: D.email, whatsapp: D.whatsapp, label: "Tu solicitud de booking" });
+  if (window.Solicitud) Solicitud.init({ brand: D.brand, email: D.email, whatsapp: D.whatsapp, label: "Tu solicitud de booking", fine: D.fine });
   const drawer = document.getElementById("rqDrawer");
   if (drawer) { const sync = () => (drawer.inert = drawer.getAttribute("aria-hidden") !== "false"); sync(); new MutationObserver(sync).observe(drawer, { attributes: true, attributeFilter: ["aria-hidden"] }); }
 
@@ -29,6 +29,10 @@
     <span class="prod-in"><b>${esc(s.t)}</b><em>${esc(s.a)} · ${s.y}</em><u>${T("Comprar", "Buy")} · US$${s.p}</u></span></a>`).join(""));
   // Booking: formatos que se agregan a la solicitud
   fill("formats", D.booking && D.booking.map((f) => `<button type="button" class="fmt" data-req-id="${f.id}" data-req-name="${esc(f.t)}" data-req-detail="${esc(f.d)}"><b>${esc(f.t)}</b><span>${esc(f.d)}</span><i>+</i></button>`).join(""));
+  // Tarifas: solo destino y precio
+  const usd = (n) => "US$ " + n.toLocaleString(document.documentElement.lang === "en" ? "en-US" : "es-CO");
+  fill("rateRows", D.rates && D.rates.map(([d, ...p]) => `<tr><th scope="row">${esc(d)}</th>${p.map((n) => `<td>${usd(n)}</td>`).join("")}</tr>`).join(""));
+  fill("rateCatalog", D.catalogRates && D.catalogRates.map(([n, p, x]) => `<li><span>${esc(n)}</span><b>${usd(p)}${x ? ` <small>${esc(x)}</small>` : ""}</b></li>`).join(""));
   fill("showsGrid", D.shows && D.shows.map(([p, n]) => `<div class="ph-show"><b>${esc(n)}</b><span>${esc(p)}</span><small>${T("personas", "people")}</small></div>`).join(""));
   // Discografía con portadas
   fill("disco", D.discography && D.discography.map(([t, y, k, c]) => `<article class="tile rel"><img src="img/covers/${c}.webp" width="360" height="360" alt="" loading="lazy" decoding="async"><span class="rel-in"><b>${esc(t)}</b><em>${esc(k)} · ${y}</em></span></article>`).join(""));
@@ -112,7 +116,7 @@ Autorizo el tratamiento de mis datos según la política de privacidad (Ley 1581
 
   /* ——— Navegación ——— */
   const nav = $("#nav"), links = $("#links"), burger = $("#burger");
-  const lightSecs = $$(".rowsec:not(.dark), .ph-booking, .ph-bio, .reviews, .ph-split, .cases, .club");
+  const lightSecs = $$(".rowsec:not(.dark), .ph-booking, .ph-rates, .ph-bio, .reviews, .ph-split, .cases, .club");
   const secs = [...$$("#links a")].map((a) => a.getAttribute("href").slice(1)).map((id) => document.getElementById(id)).filter(Boolean);
   function navState() {
     nav.classList.toggle("solid", scrollY > 40);

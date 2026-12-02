@@ -22,7 +22,7 @@
           <div class="rq-two"><label>Ciudad / país<input name="ciudad" required></label><label>Fecha tentativa<input name="fecha" type="date"></label></div>
           <label>Detalles (evento, aforo, idea)<textarea name="detalle" rows="3"></textarea></label>
           <button class="rq-send" type="submit">Enviar solicitud</button>
-          <p class="rq-fine">Se abre tu correo${cfg.whatsapp ? " o WhatsApp" : ""} con la solicitud lista. Las tarifas se cotizan por evento y no se publican.</p>
+          <p class="rq-fine">Se abre tu correo${cfg.whatsapp ? " o WhatsApp" : ""} con la solicitud lista. ${cfg.fine || "Las tarifas se cotizan por evento y no se publican."}</p>
         </form>
       </aside>
       <div class="rq-toast" id="rqToast"></div>`;

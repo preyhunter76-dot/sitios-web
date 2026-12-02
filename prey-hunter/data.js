@@ -1,5 +1,5 @@
 // Prey Hunter · sitio oficial y tienda. Datos del Cerebro Central (módulos 03, 04, 06, 12, 15, 16) y de salsafro.bandcamp.com.
-// Regla del Cerebro: solo cifras verificadas; las tarifas de booking no se publican (se cotizan por evento).
+// Regla del Cerebro: solo cifras verificadas. Tarifas 2026 de Diego (copia de cerebro/src/tarifario.json): se muestran como «Desde», en USD.
 const BC = "https://salsafro.bandcamp.com/track/";
 window.PH = {
   brand: "Prey Hunter", key: "ph", mailSubject: "Booking",
@@ -70,6 +70,26 @@ window.PH = {
     { id: "hey-mambo-prey-hunter-feat-cartel-music-afro-house-remix", t: "Hey Mambo (Afro House Remix)", a: "Prey Hunter feat. Cartel Music", p: 5, y: 2024 },
     { id: "lele-remix", t: "Lele (Remix)", a: "Felipe Vasquez, Prey Hunter, Disoft", p: 5, y: 2023 },
   ].map((s) => ({ ...s, url: BC + s.id, img: `img/bc/${s.id}.jpg` })),
+
+  // Tarifas «Desde» en USD: [destino, club, privado/corporativo, festival] y catálogo [nombre, precio, extra]
+  rates: [
+    ["Santiago de Chile",950,1400,2500],
+    ["Resto Chile",950,1400,2500],
+    ["Colombia",800,1200,2200],
+    ["México",1400,1900,3200],
+    ["Brasil",1100,1600,2800],
+    ["España",1400,1900,3200],
+    ["Latinoamérica (otros)",1100,1600,2800],
+    ["Europa",2200,2800,4000],
+  ],
+  catalogRates: [
+    ["Pack exclusivo (track completo, derechos de uso)",180,""],
+    ["Pack exclusivo con splits",350,"+ 30 % royalties"],
+    ["Sample pack",35,""],
+    ["Beat licencia básica",120,""],
+    ["Colaboración / feature",600,""],
+  ],
+  fine: "La fecha y la tarifa se confirman por escrito.",
 
   booking: [
     { id: "ph-60", t: "DJ set · 60 min", d: "Salsafro para club o festival." },
