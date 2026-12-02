@@ -75,7 +75,7 @@ window.PH = {
   rates: [
     ["Santiago de Chile",950,1400,2500],
     ["Resto Chile",950,1400,2500],
-    ["Colombia",800,1200,2200],
+    ["Colombia",1100,1200,2200],
     ["México",1400,1900,3200],
     ["Brasil",1100,1600,2800],
     ["España",1400,1900,3200],
