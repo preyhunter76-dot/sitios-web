@@ -1114,3 +1114,26 @@ b{font-weight:700}
 .ph .plan-grid{grid-template-columns:repeat(4,1fr)}
 @media (max-width:1100px){.ph .plan-grid{grid-template-columns:repeat(2,1fr)}}
 @media (max-width:640px){.ph .plan-grid{grid-template-columns:1fr}}
+
+/* ——— TARIFAS ——— */
+.ph-rates{background:var(--paper);padding:clamp(70px,9vw,140px) var(--pad);scroll-margin-top:60px}
+.ph-rates > *{max-width:1100px;margin-inline:auto}
+.ph-rates header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:clamp(28px,4vw,52px)}
+.ph-rates header p{font-size:13px;font-weight:700;letter-spacing:.18em;text-transform:uppercase}
+.rates{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.rates caption{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.rates th,.rates td{padding:16px 10px;text-align:right;border-bottom:1px solid rgba(11,11,11,.18);font-size:clamp(13px,1.5vw,19px)}
+.rates thead th{font-size:clamp(9.5px,1vw,12px);letter-spacing:.1em;text-transform:uppercase;vertical-align:bottom;border-bottom:2px solid var(--ink)}
+.rates th:first-child{text-align:left;padding-left:0;font-weight:700}
+.rates td:last-child,.rates thead th:last-child{padding-right:0}
+.rates td{white-space:nowrap}
+.ph-rates h3{margin:clamp(44px,6vw,76px) auto 8px;font-size:13px;letter-spacing:.18em;text-transform:uppercase;border-bottom:2px solid var(--ink);padding-bottom:12px}
+.rate-list{list-style:none;padding:0}
+.rate-list li{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:16px 0;border-bottom:1px solid rgba(11,11,11,.18);font-size:clamp(14px,1.5vw,19px)}
+.rate-list b{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.rate-list small{display:block;font-size:12px;font-weight:600}
+@media (max-width:560px){.ph-rates{padding-inline:14px}.rates th,.rates td{padding:13px 3px;font-size:11.5px}.rates thead th{font-size:8.5px;letter-spacing:.02em;overflow-wrap:anywhere}}
+.ph-rates{color:var(--ink)}
+[data-theme="dark"] .ph-rates{background:#101010;color:var(--bone)}
+[data-theme="dark"] .ph-rates :is(.rates th,.rates td,.rate-list li){border-color:rgba(245,244,241,.16)}
+[data-theme="dark"] .ph-rates :is(.rates thead th,h3){border-color:var(--bone)}
