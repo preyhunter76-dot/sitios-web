@@ -90,6 +90,8 @@ input:focus,select:focus,textarea:focus{border-color:var(--pink);outline:none}
 .filters input{width:min(340px,100%);border-radius:99px}
 .filters select{width:auto;margin-left:auto;border-radius:99px}
 .chips{display:flex;gap:8px;flex-wrap:wrap}
+.more{display:block;margin:30px auto 0}
+.more[hidden]{display:none}
 .chip{border:1px solid var(--line);border-radius:99px;padding:7px 15px;font-size:13px;color:var(--muted)}
 .chip.on{background:var(--grad);color:#fff;border-color:transparent}
 

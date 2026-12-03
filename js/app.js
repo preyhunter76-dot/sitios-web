@@ -47,7 +47,8 @@ const money = (n) => `${state.settings.currency} ${Number(n).toLocaleString("es-
 const priceFor = (t, id) => Number(t.prices?.[id]) || state.settings.licenses.find((l) => l.id === id)?.price || 0;
 const fromPrice = (t) => Math.min(...state.settings.licenses.map((l) => priceFor(t, l.id)));
 const byId = (id) => state.tracks.find((t) => t.id === id);
-const SALE = { disponible: "Disponible", reservado: "Reservado", vendido: "Vendido", escuchar: "Solo escuchar" };
+const SALE = { disponible: "Disponible", reservado: "Reservado", vendido: "Vendido", escuchar: "A consultar" };
+let shown = 24;
 
 // ── Catálogo ───────────────────────────────────────────────────────────────
 function visibleTracks() {
@@ -77,7 +78,7 @@ function card(t) {
         <div class="icons">
           <button class="icon-btn" data-act="ask" title="Preguntarle a Prey por esta canción" aria-label="Preguntar">💬</button>
           <button class="icon-btn" data-act="share" title="Compartir" aria-label="Compartir">↗</button>
-          ${t.sale === "disponible" ? `<button class="btn small" data-act="add">${inCart ? "En carrito ✓" : "Añadir"}</button>` : ""}
+          ${t.sale !== "vendido" ? `<button class="btn small" data-act="add">${inCart ? "En carrito ✓" : "Añadir"}</button>` : ""}
         </div>
       </div>
     </div>
@@ -86,7 +87,10 @@ function card(t) {
 
 function renderGrid(animate = false) {
   const list = visibleTracks();
-  $("#grid").innerHTML = list.map(card).join("");
+  if (animate) shown = 24;
+  $("#grid").innerHTML = list.slice(0, shown).map(card).join("");
+  $("#more").hidden = list.length <= shown;
+  $("#more").textContent = `Ver más (${list.length - shown})`;
   const empty = $("#empty");
   empty.hidden = list.length > 0;
   empty.textContent = state.sort === "likes" ? "Todavía no marcas favoritas." : state.tracks.length ? "No hay canciones con ese filtro." : "Muy pronto: los primeros demos están saliendo del estudio.";
@@ -156,7 +160,7 @@ function play(id) {
   $("#p-title").textContent = t.title;
   $("#p-sub").textContent = [t.subtitle, t.genre].filter(Boolean).join(" · ");
   $("#p-dur").textContent = time(t.duration || 0);
-  $("#p-add").hidden = t.sale !== "disponible";
+  $("#p-add").hidden = t.sale === "vendido";
   updateAddButton();
   updateCinema();
   if ("mediaSession" in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: t.subtitle || "Prey Hunter", album: "Prey Hunter Demos", artwork: [{ src: new URL(t.cover, location.href).href }] });
@@ -302,14 +306,16 @@ function renderCart() {
     body.innerHTML = `<h3>Tu carrito</h3><p class="muted">Está vacío. Escucha el catálogo y añade las canciones que quieras.</p><br><button class="btn" data-go="catalogo">Ver catálogo</button>`;
     return;
   }
-  const total = state.cart.reduce((s, c) => s + priceFor(byId(c.id), c.license), 0);
-  const pays = state.settings.payments;
+  const priced = state.cart.filter((c) => byId(c.id).sale === "disponible");
+  const total = priced.reduce((s, c) => s + priceFor(byId(c.id), c.license), 0);
+  // La compra directa solo se ofrece si todo lo de la lista está en venta.
+  const pays = priced.length === state.cart.length ? state.settings.payments : [];
   body.innerHTML = `<h3>Tu selección</h3>
     ${state.cart.map((c) => { const t = byId(c.id); return `<div class="item" data-id="${esc(c.id)}">
       <img src="${esc(t.cover)}" alt="">
-      <div><b>${esc(t.title)}</b><select aria-label="Licencia">${state.settings.licenses.map((l) => `<option value="${esc(l.id)}" ${l.id === c.license ? "selected" : ""}>${esc(l.name)} · ${esc(money(priceFor(t, l.id)))}</option>`).join("")}</select></div>
+      <div><b>${esc(t.title)}</b>${t.sale === "disponible" ? `<select aria-label="Licencia">${state.settings.licenses.map((l) => `<option value="${esc(l.id)}" ${l.id === c.license ? "selected" : ""}>${esc(l.name)} · ${esc(money(priceFor(t, l.id)))}</option>`).join("")}</select>` : `<p class="muted">A consultar con Prey</p>`}</div>
       <button class="remove">Quitar</button></div>`; }).join("")}
-    <div class="total"><span class="muted">Total estimado</span><b>${esc(money(total))}</b></div>
+    <div class="total"><span class="muted">${state.cart.length} ${state.cart.length === 1 ? "canción" : "canciones"}${priced.length ? " · total estimado" : ""}</span><b>${priced.length ? esc(money(total)) : "Por acordar"}</b></div>
     <form id="checkout">
       <label>Mensaje para Prey (opcional)<textarea name="note" rows="3" maxlength="800" placeholder="¿Para qué la quieres? ¿Alguna pregunta?"></textarea></label>
       ${pays.length ? `<h4>Medio de pago</h4><div class="pay">${pays.map((p, i) => `<label><input type="radio" name="method" value="${esc(p.id)}" ${i ? "" : "checked"}>${esc(p.name)}</label>`).join("")}</div>
@@ -320,7 +326,7 @@ function renderCart() {
       ${state.settings.whatsapp ? `<a class="pill" style="justify-content:center" id="wa-cart" target="_blank" rel="noopener">Enviarla por WhatsApp</a>` : ""}
     </form>`;
   const wa = $("#wa-cart");
-  if (wa) wa.href = `https://wa.me/${state.settings.whatsapp}?text=${encodeURIComponent(`Hola Prey, me interesa esta selección de Prey Hunter Demos:\n${state.cart.map((c) => `• ${byId(c.id).title} (${state.settings.licenses.find((l) => l.id === c.license)?.name})`).join("\n")}`)}`;
+  if (wa) wa.href = `https://wa.me/${state.settings.whatsapp}?text=${encodeURIComponent(`Hola Prey, me interesa esta selección de Prey Hunter Demos:\n${state.cart.map((c) => `• ${byId(c.id).title} (${byId(c.id).sale === "disponible" ? state.settings.licenses.find((l) => l.id === c.license)?.name : "a consultar"})`).join("\n")}`)}`;
 }
 
 async function sendOrder(form, kind) {
@@ -456,6 +462,7 @@ function bind() {
   $("#btn-chat").addEventListener("click", () => openDrawer("chat", null));
   $("[data-open=chat]").addEventListener("click", () => openDrawer("chat", null));
   $("#btn-cart").addEventListener("click", () => openDrawer("cart"));
+  $("#more").addEventListener("click", () => { shown += 24; renderGrid(); });
   $("#btn-share").addEventListener("click", () => share());
   $("#d-close").addEventListener("click", closeDrawer);
   $("#shade").addEventListener("click", closeDrawer);
