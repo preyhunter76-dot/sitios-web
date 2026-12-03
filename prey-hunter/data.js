@@ -29,8 +29,8 @@ window.PH = {
     ["YouTube", "https://www.youtube.com/channel/UCh9PJ6voJWT6-G1YXtLo1Mw"],
     ["SoundCloud", "https://soundcloud.com/prey_hunter"],
     ["Deezer", "https://www.deezer.com/artist/14723513"],
-    ["Instagram", "https://www.instagram.com/prey_hunter/"],
-    ["TikTok", "https://www.tiktok.com/@prey_hunter_oficial"],
+    ["Instagram", "https://www.instagram.com/preyhunterdj/"],
+    ["TikTok", "https://www.tiktok.com/@preyhunterdj"],
     ["Bandcamp", "https://salsafro.bandcamp.com"],
   ],
 
