@@ -1,4 +1,5 @@
 import { createScene } from "./scene.js";
+import { initDownloads, download, togglePick, pickMany, openPack, closePack, isFree, isPicked } from "./descargas.js";
 
 const API = (window.PHD_API || "api").replace(/\/+$/, "");
 const $ = (s, el = document) => el.querySelector(s);
@@ -81,6 +82,10 @@ function card(t) {
           ${t.sale !== "vendido" ? `<button class="btn small" data-act="add">${inCart ? "En carrito ✓" : "Añadir"}</button>` : ""}
         </div>
       </div>
+      ${isFree(t) ? `<div class="card-dl">
+        <button class="btn small ghost" data-act="download" aria-label="Descargar ${esc(t.title)}"><svg viewBox="0 0 24 24"><path d="M11 4h2v9l3.5-3.5 1.4 1.4L12 16.8l-5.9-5.9 1.4-1.4L11 13zM5 18h14v2H5z"/></svg> Descargar</button>
+        <button class="pick ${isPicked(t.id) ? "on" : ""}" data-act="pick" aria-pressed="${isPicked(t.id)}">${isPicked(t.id) ? "✓ En el pack" : "+ Pack"}</button>
+      </div>` : ""}
     </div>
   </article>`;
 }
@@ -161,6 +166,7 @@ function play(id) {
   $("#p-sub").textContent = [t.subtitle, t.genre].filter(Boolean).join(" · ");
   $("#p-dur").textContent = time(t.duration || 0);
   $("#p-add").hidden = t.sale === "vendido";
+  $("#p-download").hidden = !isFree(t);
   updateAddButton();
   updateCinema();
   if ("mediaSession" in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: t.subtitle || "Prey Hunter", album: "Prey Hunter Demos", artwork: [{ src: new URL(t.cover, location.href).href }] });
@@ -280,6 +286,16 @@ async function share(id) {
   } catch (e) { if (e.name !== "AbortError") prompt("Copia el enlace:", url.href); }
 }
 
+// Marca en las tarjetas lo que ya está en el pack de descarga.
+function markPicks() {
+  $$('.card [data-act="pick"]').forEach((b) => {
+    const on = isPicked(b.closest(".card").dataset.id);
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-pressed", on);
+    b.textContent = on ? "✓ En el pack" : "+ Pack";
+  });
+}
+
 // ── Panel lateral ──────────────────────────────────────────────────────────
 let poll;
 function openDrawer(view, extra) {
@@ -323,6 +339,7 @@ function renderCart() {
       <p class="error" id="c-error"></p>
       ${pays.length ? `<button class="btn block" value="compra">Comprar ahora</button>` : ""}
       <button class="btn ghost block" value="consulta">Enviar mi selección y conversar</button>
+      ${state.cart.some((c) => isFree(byId(c.id))) ? `<button type="button" class="pill" style="justify-content:center" data-pack-cart>Descargar estas canciones</button>` : ""}
       ${state.settings.whatsapp ? `<a class="pill" style="justify-content:center" id="wa-cart" target="_blank" rel="noopener">Enviarla por WhatsApp</a>` : ""}
     </form>`;
   const wa = $("#wa-cart");
@@ -431,6 +448,8 @@ function bind() {
     else if (act === "like") like(c.dataset.id);
     else if (act === "share") share(c.dataset.id);
     else if (act === "ask") ask(c.dataset.id);
+    else if (act === "download") download(c.dataset.id);
+    else if (act === "pick") togglePick(c.dataset.id);
     else if (act === "play" || e.target.closest(".art")) play(c.dataset.id);
   });
   // Inclinación 3D de las tarjetas siguiendo el cursor.
@@ -463,6 +482,8 @@ function bind() {
   $("[data-open=chat]").addEventListener("click", () => openDrawer("chat", null));
   $("#btn-cart").addEventListener("click", () => openDrawer("cart"));
   $("#more").addEventListener("click", () => { shown += 24; renderGrid(); });
+  $("#pick-visible").addEventListener("click", () => { pickMany(visibleTracks().map((t) => t.id)); openPack(); });
+  $("#p-download").addEventListener("click", () => download(state.current));
   $("#btn-share").addEventListener("click", () => share());
   $("#d-close").addEventListener("click", closeDrawer);
   $("#shade").addEventListener("click", closeDrawer);
@@ -483,7 +504,7 @@ function bind() {
     navigator.mediaSession.setActionHandler("nexttrack", () => step(1));
   }
   addEventListener("keydown", (e) => {
-    if (e.key === "Escape") { if (!$("#cinema").hidden) $("#cinema").hidden = true; else if (state.drawer) closeDrawer(); }
+    if (e.key === "Escape") { if (!$("#pack").hidden) closePack(); else if (!$("#cinema").hidden) $("#cinema").hidden = true; else if (state.drawer) closeDrawer(); }
     if (e.code === "Space" && state.current && !e.target.closest("input,textarea,select,button,summary,a")) { e.preventDefault(); play(state.current); }
   });
 
@@ -494,6 +515,7 @@ function bind() {
     const view = e.target.closest("[data-view]");
     if (view) openDrawer(view.dataset.view);
     if (e.target.closest("[data-go]")) { closeDrawer(); $("#catalogo").scrollIntoView(); }
+    if (e.target.closest("[data-pack-cart]")) { const ids = state.cart.map((c) => c.id); closeDrawer(); pickMany(ids); openPack(); }
     if (e.target.id === "my-link") {
       const url = `${state.settings.publicUrl || location.origin + location.pathname}#mi=${state.token}`;
       try { await navigator.clipboard.writeText(url); toast("Copiado. Es privado: no lo compartas."); } catch { prompt("Guarda tu enlace privado:", url); }
@@ -593,6 +615,7 @@ async function start() {
   }
   renderStatic();
   renderChips();
+  initDownloads({ byId, esc, toast, onChange: markPicks });
   renderGrid();
   bind();
   saveCart();

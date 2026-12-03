@@ -32,12 +32,14 @@
   <a class="brand" href="#inicio"><img src="assets/logo-prey-hunter.webp" alt="Prey Hunter"><b>DEMOS</b></a>
   <nav>
     <a href="#catalogo">Catálogo</a>
+    <a href="#descargas">Descargas</a>
     <a href="#licencias">Licencias</a>
     <a href="#artista">El artista</a>
     <a href="#preguntas">Preguntas</a>
   </nav>
   <div class="actions">
     <button class="pill" id="btn-chat">Mi espacio <i class="badge" id="chat-badge" hidden></i></button>
+    <button class="pill" id="btn-pack" aria-label="Mi pack de descarga">⬇ Pack <i class="badge" id="pack-badge" hidden></i></button>
     <button class="pill solid" id="btn-cart">Carrito <i class="badge" id="cart-badge" hidden></i></button>
   </div>
 </header>
@@ -67,6 +69,13 @@
       <p class="kicker">El catálogo</p>
       <h2>Suena aquí <em>primero</em></h2>
     </header>
+    <div class="free reveal" id="descargas">
+      <div>
+        <h3>Descarga libre</h3>
+        <p>Toca <b>Descargar</b> en cualquier canción, o marca <b>+ Pack</b> en varias y bájalas todas juntas en una carpeta. Gratis y sin registro.</p>
+      </div>
+      <button class="btn" type="button" id="pick-visible">Armar pack con lo que veo</button>
+    </div>
     <div class="filters reveal">
       <input type="search" id="search" placeholder="Buscar canción, género o BPM" aria-label="Buscar">
       <div class="chips" id="chips"></div>
@@ -114,7 +123,8 @@
 
   <section id="preguntas" class="wrap narrow">
     <header class="section-head reveal"><p class="kicker">Preguntas</p><h2>Antes de <em>comprar</em></h2></header>
-    <details class="reveal"><summary>¿Lo que escucho es el archivo final?</summary><p>No. Es una copia de escucha. Al comprar recibes el archivo en alta calidad, sin marcas de voz.</p></details>
+    <details class="reveal"><summary>¿Lo que escucho es el archivo final?</summary><p>No. Es un fragmento de escucha (la caída y el drop). Al comprar recibes la canción completa en alta calidad, sin marcas de voz.</p></details>
+    <details class="reveal"><summary>¿Puedo descargar las canciones?</summary><p>Sí. Los demos se descargan gratis y sin registro, de a uno o varios en un pack. Descargarlos no te da derecho a publicarlos, monetizarlos ni usarlos comercialmente: para eso necesitas una licencia.</p></details>
     <details class="reveal"><summary>¿Qué significa «exclusivo»?</summary><p>La canción sale del catálogo y queda marcada como vendida. El alcance exacto de los derechos queda por escrito antes de la entrega.</p></details>
     <details class="reveal"><summary>¿Puedo negociar o preguntar antes de pagar?</summary><p>Sí. Usa «Enviar mi selección» y lo conversamos en tu chat privado o por WhatsApp.</p></details>
     <details class="reveal"><summary>¿Cómo vuelvo a mi conversación?</summary><p>En este mismo navegador queda guardada. En «Mi espacio» puedes copiar tu enlace privado para abrirla en otro equipo. No lo compartas.</p></details>
@@ -124,7 +134,7 @@
 
 <footer>
   <img src="assets/logo-prey-hunter.webp" alt="Prey Hunter">
-  <p>© <span id="year"></span> Prey Hunter · Cartel Music. Los demos son propiedad de sus autores: no se permite copiarlos, subirlos ni usarlos sin licencia.</p>
+  <p>© <span id="year"></span> Prey Hunter · Cartel Music. Descarga gratuita para escuchar. Los demos siguen siendo de sus autores: para publicarlos, subirlos o usarlos comercialmente necesitas licencia.</p>
   <button class="pill" id="btn-share">Compartir esta app</button>
 </footer>
 
@@ -138,6 +148,7 @@
   </div>
   <div class="p-wave"><span id="p-now">0:00</span><canvas id="p-canvas" height="48" role="slider" aria-label="Posición" tabindex="0"></canvas><span id="p-dur">0:00</span></div>
   <input type="range" id="p-vol" min="0" max="1" step="0.01" value="0.9" aria-label="Volumen">
+  <button class="icon-btn" id="p-download" aria-label="Descargar esta canción" title="Descargar"><svg viewBox="0 0 24 24"><path d="M11 4h2v9l3.5-3.5 1.4 1.4L12 16.8l-5.9-5.9 1.4-1.4L11 13zM5 18h14v2H5z"/></svg></button>
   <button class="pill solid" id="p-add">Añadir</button>
 </div>
 
@@ -153,6 +164,24 @@
 
 <div id="shade" hidden></div>
 <aside id="drawer" hidden role="dialog" aria-modal="true"><button class="close" id="d-close" aria-label="Cerrar">✕</button><div id="d-body"></div></aside>
+<div id="packbar" hidden>
+  <b id="packbar-count"></b>
+  <button class="pill" type="button" id="packbar-open">Ver</button>
+  <button class="btn small" type="button" id="packbar-go">Descargar pack</button>
+  <button class="packbar-x" type="button" id="packbar-clear" aria-label="Vaciar el pack">✕</button>
+</div>
+<div id="pack" hidden role="dialog" aria-modal="true" aria-labelledby="pack-title">
+  <div class="pack-box">
+    <button class="close" type="button" id="pack-close" aria-label="Cerrar">✕</button>
+    <h3 id="pack-title">Tu pack de descarga</h3>
+    <p class="muted" id="pack-total"></p>
+    <div id="pack-list"></div>
+    <progress id="pack-progress" hidden></progress>
+    <p class="muted" id="pack-status" role="status" aria-live="polite"></p>
+    <button class="btn block" type="button" id="pack-go">Descargar pack (.zip)</button>
+    <button class="pack-clear" type="button" id="pack-clear">Vaciar selección</button>
+  </div>
+</div>
 <div id="toast" role="status" aria-live="polite"></div>
 <audio id="audio" preload="metadata" crossorigin="anonymous"></audio>
 
