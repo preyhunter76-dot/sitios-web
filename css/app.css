@@ -281,3 +281,8 @@ body.has-pack #toast{bottom:170px}
 body{padding-bottom:0}
 body.has-pack .rb{padding-bottom:62px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}#intro{display:none}}
+/* Piezas compartidas con el panel lateral y las secciones de abajo */
+.kicker{text-transform:uppercase;letter-spacing:.34em;font-size:11px;font-weight:600;color:var(--pink);margin-bottom:14px}
+.price{font:400 22px var(--display)}.price small{font:500 11px var(--sans);color:var(--muted);margin-right:5px}
+.chip{border:1px solid var(--line);border-radius:4px;padding:5px 12px;font-size:12px;color:var(--muted)}.chip.on{background:var(--grad);color:#fff;border-color:transparent}
+.icon-btn{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;flex:none}.icon-btn:hover{border-color:var(--pink);color:var(--pink)}
