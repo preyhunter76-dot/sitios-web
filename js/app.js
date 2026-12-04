@@ -493,13 +493,8 @@ function bind() {
     else if (act === "download") download(c.dataset.id);
     else if (act === "pick") togglePick(c.dataset.id);
     else if (act === "play") play(c.dataset.id);
-    // En el celular basta un toque; con ratón, un clic selecciona y dos cargan.
-    else if (matchMedia("(pointer: coarse)").matches) play(c.dataset.id);
-    else select(c.dataset.id);
-  });
-  $("#grid").addEventListener("dblclick", (e) => {
-    const c = e.target.closest(".card");
-    if (c && !e.target.closest("button") && (state.current !== c.dataset.id || audio.paused)) play(c.dataset.id);
+    // Un clic en la fila (o dos) la reproduce y la pone en la línea de tiempo. Nunca la pausa: para eso está ▶/⏸.
+    else if (!e.target.closest(".acts") && (state.current !== c.dataset.id || audio.paused)) play(c.dataset.id);
   });
   $("#grid").addEventListener("keydown", (e) => {
     const c = e.target.closest(".card");
