@@ -25,14 +25,11 @@
   <div class="bar bottom"></div>
 </div>
 
-<canvas id="scene" aria-hidden="true"></canvas>
-<div id="grain" aria-hidden="true"></div>
 
 <header id="top">
-  <a class="brand" href="#inicio"><img src="assets/logo-prey-hunter.webp" alt="Prey Hunter"><b>DEMOS</b></a>
+  <a class="brand" href="#catalogo"><img src="assets/logo-prey-hunter.webp" alt="Prey Hunter"><b>DEMOS</b></a>
   <nav>
-    <a href="#catalogo">Catálogo</a>
-    <a href="#descargas">Descargas</a>
+    <a href="#catalogo">Colección</a>
     <a href="#licencias">Licencias</a>
     <a href="#artista">El artista</a>
     <a href="#preguntas">Preguntas</a>
@@ -45,50 +42,70 @@
 </header>
 
 <main>
-  <section id="inicio" class="hero">
-    <div class="hero-photo"><img src="assets/press-02.webp" alt="Prey Hunter" fetchpriority="high"></div>
-    <div class="hero-copy">
-      <p class="kicker" id="kicker">Acceso exclusivo</p>
-      <h1><span class="line"><span>PREY</span></span><span class="line"><span>HUNTER</span></span><span class="line outline"><span>DEMOS</span></span></h1>
-      <p class="lead" id="headline">Demos exclusivos. Directo del artista.</p>
-      <p class="sub" id="intro-text"></p>
-      <div class="cta">
-        <button class="btn" id="btn-listen"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg> Escuchar ahora</button>
-        <button class="btn ghost" id="btn-talk">Hablar con Prey</button>
-      </div>
-    </div>
-    <div class="scroll-hint" aria-hidden="true"><span></span></div>
-  </section>
-
-  <div class="marquee" aria-hidden="true"><div>SALSAFRO <i>✦</i> AFRO HOUSE <i>✦</i> GUARACHA <i>✦</i> FRESEO <i>✦</i> TECH HOUSE <i>✦</i> SALSAFRO <i>✦</i> AFRO HOUSE <i>✦</i> GUARACHA <i>✦</i> FRESEO <i>✦</i> TECH HOUSE <i>✦</i> </div></div>
-
   <section id="sala" class="room-banner" hidden></section>
 
-  <section id="catalogo" class="wrap">
-    <header class="section-head reveal">
-      <p class="kicker">El catálogo</p>
-      <h2>Suena aquí <em>primero</em></h2>
-    </header>
-    <div class="free reveal" id="descargas">
-      <div>
-        <h3>Descarga libre</h3>
-        <p>Toca <b>Descargar</b> en cualquier canción, o marca <b>+ Pack</b> en varias y bájalas todas juntas en una carpeta. Gratis y sin registro.</p>
+  <section id="catalogo" class="rb">
+    <div id="player" class="empty-deck">
+      <button class="p-cover" id="p-expand" aria-label="Modo cine"><img id="p-img" src="assets/icon.png" alt=""></button>
+      <div class="d-main">
+        <div class="d-head">
+          <div class="p-info"><b id="p-title">Carga una canción</b><small id="p-sub">Doble clic en la lista, o toca ▶</small></div>
+          <dl><div><dt>BPM</dt><dd id="p-bpm">—</dd></div><div><dt>TONO</dt><dd id="p-key">—</dd></div><div><dt>TIEMPO</dt><dd id="p-now">0:00</dd></div><div><dt>TOTAL</dt><dd id="p-dur">0:00</dd></div></dl>
+        </div>
+        <div class="p-wave"><canvas id="p-canvas" height="84" role="slider" aria-label="Posición" tabindex="0"></canvas></div>
+        <div class="d-bar">
+          <div class="p-controls">
+    <button id="p-prev" aria-label="Anterior"><svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6L18 18V6z"/></svg></button>
+    <button id="p-toggle" class="big" aria-label="Reproducir o pausar"><svg viewBox="0 0 24 24"><path class="i-play" d="M8 5v14l11-7z"/><path class="i-pause" d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg></button>
+    <button id="p-next" aria-label="Siguiente"><svg viewBox="0 0 24 24"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z"/></svg></button>
+  </div>
+          <input type="range" id="p-vol" min="0" max="1" step="0.01" value="0.9" aria-label="Volumen">
+          <span class="d-space"></span>
+          <button class="icon-btn" id="p-download" aria-label="Descargar esta canción" title="Descargar"><svg viewBox="0 0 24 24"><path d="M11 4h2v9l3.5-3.5 1.4 1.4L12 16.8l-5.9-5.9 1.4-1.4L11 13zM5 18h14v2H5z"/></svg></button>
+          <button class="pill solid" id="p-add" hidden>Añadir</button>
+        </div>
       </div>
-      <button class="btn" type="button" id="pick-visible">Armar pack con lo que veo</button>
     </div>
-    <div class="filters reveal">
-      <input type="search" id="search" placeholder="Buscar canción, género o BPM" aria-label="Buscar">
-      <div class="chips" id="chips"></div>
-      <select id="sort" aria-label="Ordenar">
-        <option value="new">Novedades</option>
-        <option value="plays">Más escuchadas</option>
-        <option value="bpm">BPM</option>
-        <option value="likes">Mis favoritas</option>
-      </select>
+
+    <div class="rb-body">
+      <aside class="tree" aria-label="Listas">
+        <p>Colección</p>
+        <div id="chips"></div>
+        <p>Listas</p>
+        <button type="button" id="t-favs">♥ Favoritas</button>
+        <button type="button" id="t-pack">⬇ Mi pack</button>
+        <button type="button" id="t-cart">🛒 Carrito</button>
+        <button type="button" id="t-space">💬 Mi espacio</button>
+      </aside>
+      <div class="browser">
+        <div class="toolbar" id="descargas">
+          <input type="search" id="search" placeholder="Buscar canción, género o BPM" aria-label="Buscar">
+          <span class="count" id="count"></span>
+          <select id="sort" aria-label="Ordenar">
+            <option value="new">Novedades</option>
+            <option value="plays">Más escuchadas</option>
+            <option value="title">Título</option>
+            <option value="genre">Género</option>
+            <option value="bpm">BPM</option>
+            <option value="time">Duración</option>
+          </select>
+          <button type="button" class="tool" id="refresh" title="Buscar canciones nuevas">⟳ Actualizar</button>
+          <button type="button" class="tool blue" id="pick-visible" title="Marcar para descargar todo lo que ves">⬇ Armar pack</button>
+        </div>
+        <div class="list-scroll">
+          <div class="thead">
+            <span>Pack</span><span>#</span><span></span><span class="c-wave">Forma de onda</span>
+            <button type="button" data-sort="title">Título</button><button type="button" data-sort="artist" class="c-artist">Artista</button>
+            <button type="button" data-sort="genre" class="c-genre">Género</button><button type="button" data-sort="bpm" class="c-bpm">BPM</button>
+            <span class="c-key">Tono</span><button type="button" data-sort="time" class="c-time">Tiempo</button>
+            <span class="c-sale">Estado</span><span></span>
+          </div>
+          <div id="grid"></div>
+          <p class="empty" id="empty" hidden></p>
+        </div>
+        <p class="free-note">Descarga libre y sin registro: <b>⬇</b> baja una canción, <b>+</b> la suma a tu pack.</p>
+      </div>
     </div>
-    <div class="grid" id="grid"></div>
-    <p class="empty" id="empty" hidden></p>
-    <button class="btn ghost more" id="more" type="button" hidden></button>
   </section>
 
   <section id="licencias" class="wrap">
@@ -137,20 +154,6 @@
   <p>© <span id="year"></span> Prey Hunter · Cartel Music. Descarga gratuita para escuchar. Los demos siguen siendo de sus autores: para publicarlos, subirlos o usarlos comercialmente necesitas licencia.</p>
   <button class="pill" id="btn-share">Compartir esta app</button>
 </footer>
-
-<div id="player" hidden>
-  <button class="p-cover" id="p-expand" aria-label="Modo cine"><img id="p-img" alt=""></button>
-  <div class="p-info"><b id="p-title"></b><small id="p-sub"></small></div>
-  <div class="p-controls">
-    <button id="p-prev" aria-label="Anterior"><svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6L18 18V6z"/></svg></button>
-    <button id="p-toggle" class="big" aria-label="Reproducir o pausar"><svg viewBox="0 0 24 24"><path class="i-play" d="M8 5v14l11-7z"/><path class="i-pause" d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg></button>
-    <button id="p-next" aria-label="Siguiente"><svg viewBox="0 0 24 24"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z"/></svg></button>
-  </div>
-  <div class="p-wave"><span id="p-now">0:00</span><canvas id="p-canvas" height="48" role="slider" aria-label="Posición" tabindex="0"></canvas><span id="p-dur">0:00</span></div>
-  <input type="range" id="p-vol" min="0" max="1" step="0.01" value="0.9" aria-label="Volumen">
-  <button class="icon-btn" id="p-download" aria-label="Descargar esta canción" title="Descargar"><svg viewBox="0 0 24 24"><path d="M11 4h2v9l3.5-3.5 1.4 1.4L12 16.8l-5.9-5.9 1.4-1.4L11 13zM5 18h14v2H5z"/></svg></button>
-  <button class="pill solid" id="p-add">Añadir</button>
-</div>
 
 <div id="cinema" hidden role="dialog" aria-label="Modo cine">
   <div class="c-bg" id="c-bg"></div>

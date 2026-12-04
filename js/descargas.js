@@ -75,7 +75,7 @@ function render() {
   const list = picks.map(byId);
   $("#pack-list").innerHTML = list.length
     ? list.map((t) => `<div class="item" data-id="${esc(t.id)}"><img src="${esc(t.cover)}" alt=""><div><b>${esc(t.title)}</b><p class="muted">${esc(t.genre || "Prey Hunter")}</p></div>${job ? "" : `<button class="remove" type="button">Quitar</button>`}</div>`).join("")
-    : `<p class="muted">Todavía no eliges canciones. Marca «+ Pack» en las que quieras.</p>`;
+    : `<p class="muted">Todavía no eliges canciones. Marca la casilla «+» de las que quieras.</p>`;
   $("#pack-total").textContent = list.length ? `${count(list.length)} · unos ${megas(list)} MB` : "";
   $("#pack-go").disabled = !list.length || !!job;
   $("#pack-clear").hidden = !list.length || !!job;

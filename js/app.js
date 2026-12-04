@@ -1,4 +1,3 @@
-import { createScene } from "./scene.js";
 import { initDownloads, download, togglePick, pickMany, openPack, closePack, isFree, isPicked } from "./descargas.js";
 
 const API = (window.PHD_API || "api").replace(/\/+$/, "");
@@ -11,7 +10,7 @@ const time = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart
 
 const params = new URLSearchParams(location.search);
 const state = {
-  settings: null, tracks: [], room: null, genre: "", q: "", sort: "new",
+  settings: null, tracks: [], room: null, genre: "", q: "", sort: "new", favs: false, selected: null,
   cart: read("phd-cart", []), likes: read("phd-likes", []), token: read("phd-token", ""),
   current: null, queue: [], me: null, drawer: null, chatTrack: null,
 };
@@ -49,69 +48,101 @@ const priceFor = (t, id) => Number(t.prices?.[id]) || state.settings.licenses.fi
 const fromPrice = (t) => Math.min(...state.settings.licenses.map((l) => priceFor(t, l.id)));
 const byId = (id) => state.tracks.find((t) => t.id === id);
 const SALE = { disponible: "Disponible", reservado: "Reservado", vendido: "Vendido", escuchar: "A consultar" };
-let shown = 24;
 
-// ── Catálogo ───────────────────────────────────────────────────────────────
+// ── Catálogo (lista tipo organizador de música) ────────────────────────────
+const SORTS = {
+  plays: (a, b) => b.plays - a.plays,
+  title: (a, b) => a.title.localeCompare(b.title, "es"),
+  artist: (a, b) => a.subtitle.localeCompare(b.subtitle, "es"),
+  genre: (a, b) => a.genre.localeCompare(b.genre, "es"),
+  bpm: (a, b) => (a.bpm || 999) - (b.bpm || 999),
+  time: (a, b) => a.duration - b.duration,
+};
 function visibleTracks() {
   const q = state.q.toLowerCase();
-  let list = state.tracks.filter((t) => (!state.genre || t.genre === state.genre) && (!q || `${t.title} ${t.subtitle} ${t.genre} ${t.bpm || ""} ${t.key}`.toLowerCase().includes(q)));
-  if (state.sort === "plays") list = [...list].sort((a, b) => b.plays - a.plays);
-  if (state.sort === "bpm") list = [...list].sort((a, b) => (a.bpm || 999) - (b.bpm || 999));
-  if (state.sort === "likes") list = list.filter((t) => state.likes.includes(t.id));
+  let list = state.tracks.filter((t) => (!state.genre || t.genre === state.genre) && (!state.favs || state.likes.includes(t.id)) && (!q || `${t.title} ${t.subtitle} ${t.genre} ${t.bpm || ""} ${t.key}`.toLowerCase().includes(q)));
+  if (SORTS[state.sort]) list = [...list].sort(SORTS[state.sort]);
   return list;
 }
 
-function card(t) {
-  const inCart = state.cart.some((c) => c.id === t.id);
-  return `<article class="card" data-id="${esc(t.id)}">
-    <div class="art">
-      <img src="${esc(t.cover)}" alt="" loading="lazy">
-      <span class="tag ${esc(t.sale)}">${SALE[t.sale] || ""}</span>
-      <button class="heart ${state.likes.includes(t.id) ? "on" : ""}" data-act="like" aria-label="Favorita" aria-pressed="${state.likes.includes(t.id)}">♥</button>
-      <h3 class="art-title">${esc(t.title)}</h3>
-      <button class="play" data-act="play" aria-label="Escuchar ${esc(t.title)}"><svg viewBox="0 0 24 24"><path class="i-play" d="M8 5v14l11-7z"/><path class="i-pause" d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg></button>
-    </div>
-    <div class="card-body">
-      <p class="who">${esc(t.subtitle || "Prey Hunter")}</p>
-      <div class="meta">${[t.genre, t.bpm && `${t.bpm} BPM`, t.key, t.duration && time(t.duration)].filter(Boolean).map((x) => `<span>${esc(x)}</span>`).join("")}</div>
-      <div class="card-foot">
-        ${t.sale === "disponible" ? `<span class="price"><small>desde</small>${esc(money(fromPrice(t)))}</span>` : `<span class="muted">${SALE[t.sale]}</span>`}
-        <div class="icons">
-          <button class="icon-btn" data-act="ask" title="Preguntarle a Prey por esta canción" aria-label="Preguntar">💬</button>
-          <button class="icon-btn" data-act="share" title="Compartir" aria-label="Compartir">↗</button>
-          ${t.sale !== "vendido" ? `<button class="btn small" data-act="add">${inCart ? "En carrito ✓" : "Añadir"}</button>` : ""}
-        </div>
-      </div>
-      ${isFree(t) ? `<div class="card-dl">
-        <button class="btn small ghost" data-act="download" aria-label="Descargar ${esc(t.title)}"><svg viewBox="0 0 24 24"><path d="M11 4h2v9l3.5-3.5 1.4 1.4L12 16.8l-5.9-5.9 1.4-1.4L11 13zM5 18h14v2H5z"/></svg> Descargar</button>
-        <button class="pick ${isPicked(t.id) ? "on" : ""}" data-act="pick" aria-pressed="${isPicked(t.id)}">${isPicked(t.id) ? "✓ En el pack" : "+ Pack"}</button>
-      </div>` : ""}
-    </div>
+const icon = (d) => `<svg viewBox="0 0 24 24"><path d="${d}"/></svg>`;
+const ICON_DOWNLOAD = icon("M11 4h2v9l3.5-3.5 1.4 1.4L12 16.8l-5.9-5.9 1.4-1.4L11 13zM5 18h14v2H5z");
+const ICON_CART = icon("M3 4h3l2.4 10h10l2.6-7H8l.5 2h9.600l-1.100 3H10L7.600 2H3zM9 19a2 2 0 1 0 .01 0zM17 19a2 2 0 1 0 .01 0z");
+const miniWave = (peaks) => {
+  const p = peaks?.length ? peaks : Array(70).fill(30);
+  const step = Math.max(1, Math.floor(p.length / 70));
+  let d = "", n = 0;
+  for (let i = 0; i < p.length; i += step, n++) { const h = Math.max(3, p[i] * 0.48); d += `M${n + 0.5} ${(50 - h).toFixed(0)}V${(50 + h).toFixed(0)}`; }
+  return `<svg viewBox="0 0 ${n} 100" preserveAspectRatio="none" aria-hidden="true"><path d="${d}"/></svg>`;
+};
+const cartLabel = (id) => (state.cart.some((c) => c.id === id) ? "✓" : ICON_CART);
+
+function card(t, i) {
+  const free = isFree(t);
+  return `<article class="card ${state.selected === t.id ? "selected" : ""}" data-id="${esc(t.id)}" tabindex="0">
+    ${free ? `<button class="pick ${isPicked(t.id) ? "on" : ""}" data-act="pick" aria-pressed="${isPicked(t.id)}" aria-label="Sumar al pack" title="Sumar al pack">${isPicked(t.id) ? "✓" : "+"}</button>` : "<span></span>"}
+    <span class="n">${i + 1}</span>
+    <span class="art"><img src="${esc(t.cover)}" alt="" loading="lazy"><button class="play" data-act="play" aria-label="Escuchar ${esc(t.title)}"><svg viewBox="0 0 24 24"><path class="i-play" d="M8 5v14l11-7z"/><path class="i-pause" d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg></button></span>
+    <span class="c-wave">${miniWave(t.peaks)}</span>
+    <span class="c-title"><b>${esc(t.title)}</b><small>${esc(t.subtitle || "Prey Hunter")}</small></span>
+    <span class="c-artist">${esc(t.subtitle || "Prey Hunter")}</span>
+    <span class="c-genre">${esc(t.genre)}</span>
+    <span class="c-bpm">${t.bpm || "—"}</span>
+    <span class="c-key">${esc(t.key || "—")}</span>
+    <span class="c-time">${t.duration ? time(t.duration) : "—"}</span>
+    <span class="c-sale ${esc(t.sale)}">${t.sale === "disponible" ? esc(money(fromPrice(t))) : SALE[t.sale] || ""}</span>
+    <span class="acts">
+      <button class="heart ${state.likes.includes(t.id) ? "on" : ""}" data-act="like" aria-label="Favorita" title="Favorita" aria-pressed="${state.likes.includes(t.id)}">♥</button>
+      <button data-act="ask" title="Preguntarle a Prey por esta canción" aria-label="Preguntar">💬</button>
+      <button data-act="share" title="Compartir" aria-label="Compartir">↗</button>
+      ${t.sale !== "vendido" ? `<button data-act="add" title="Añadir al carrito" aria-label="Añadir al carrito">${cartLabel(t.id)}</button>` : "<i></i>"}
+      ${free ? `<button class="dl" data-act="download" title="Descargar" aria-label="Descargar ${esc(t.title)}">${ICON_DOWNLOAD}</button>` : "<i></i>"}
+    </span>
   </article>`;
 }
 
-function renderGrid(animate = false) {
+function renderGrid() {
   const list = visibleTracks();
-  if (animate) shown = 24;
-  $("#grid").innerHTML = list.slice(0, shown).map(card).join("");
-  $("#more").hidden = list.length <= shown;
-  $("#more").textContent = `Ver más (${list.length - shown})`;
+  $("#grid").innerHTML = list.map(card).join("");
+  $("#count").textContent = `${list.length} ${list.length === 1 ? "pista" : "pistas"}`;
   const empty = $("#empty");
   empty.hidden = list.length > 0;
-  empty.textContent = state.sort === "likes" ? "Todavía no marcas favoritas." : state.tracks.length ? "No hay canciones con ese filtro." : "Muy pronto: los primeros demos están saliendo del estudio.";
+  empty.textContent = state.favs ? "Todavía no marcas favoritas." : state.tracks.length ? "No hay canciones con ese filtro." : "Muy pronto: los primeros demos están saliendo del estudio.";
+  $$(".thead [data-sort]").forEach((b) => b.classList.toggle("on", b.dataset.sort === state.sort));
+  $("#t-favs").classList.toggle("on", state.favs);
   markPlaying();
-  if (animate && window.gsap) gsap.from("#grid .card", { opacity: 0, y: 50, duration: 0.7, stagger: 0.06, ease: "power3.out", clearProps: "opacity,transform" });
 }
 
 function renderChips() {
   const genres = [...new Set(state.tracks.map((t) => t.genre).filter(Boolean))];
-  $("#chips").innerHTML = genres.length ? ["", ...genres].map((g) => `<button class="chip ${state.genre === g ? "on" : ""}" data-genre="${esc(g)}">${esc(g || "Todo")}</button>`).join("") : "";
+  const item = (g, label, n) => `<button type="button" class="${!state.favs && state.genre === g ? "on" : ""}" data-genre="${esc(g)}">${esc(label)} <i>${n}</i></button>`;
+  $("#chips").innerHTML = item("", "♫ Todas", state.tracks.length) + genres.map((g) => item(g, g, state.tracks.filter((t) => t.genre === g).length)).join("");
+}
+
+// Trae canciones nuevas sin recargar la página.
+let checked = Date.now(), checking = false;
+async function reload(manual) {
+  if (checking || (!manual && (state.room || document.hidden || Date.now() - checked < 120_000))) return;
+  checking = true;
+  checked = Date.now();
+  try {
+    const data = await api(`catalog${state.room ? `?sala=${encodeURIComponent(state.room.id)}` : ""}`);
+    const stamp = (list) => list.map((t) => `${t.id}|${t.title}|${t.subtitle}|${t.genre}|${t.sale}|${t.bpm}|${t.key}`).join(";");
+    const fresh = data.tracks.filter((t) => !byId(t.id)).length;
+    const changed = stamp(data.tracks) !== stamp(state.tracks);
+    if (changed) {
+      Object.assign(state, { settings: data.settings, tracks: data.tracks });
+      renderChips();
+      renderGrid();
+    }
+    if (fresh) toast(`${fresh} ${fresh === 1 ? "canción nueva" : "canciones nuevas"}`);
+    else if (manual) toast(changed ? "Lista actualizada" : "Ya tienes la lista al día");
+  } catch (e) { if (manual) toast(e.message); }
+  finally { checking = false; }
 }
 
 function renderStatic() {
   const s = state.settings;
-  $("#headline").textContent = s.headline;
-  $("#intro-text").textContent = s.intro;
   $("#bio").textContent = s.bio;
   $("#licenses").innerHTML = s.licenses.map((l) => `<div class="license reveal"><h3>${esc(l.name)}</h3><span class="price"><small>desde</small>${esc(money(l.price))}</span><p>${esc(l.desc)}</p></div>`).join("");
   const links = [["Instagram", s.instagram], ["TikTok", s.tiktok], ["Spotify", s.spotify], ["YouTube", s.youtube]].filter(([, u]) => /^https:\/\//.test(u));
@@ -122,7 +153,6 @@ function renderStatic() {
     const box = $("#sala");
     box.hidden = false;
     box.innerHTML = `<p class="kicker">Sala privada${state.room.guest ? ` · para ${esc(state.room.guest)}` : ""}</p><h3>${esc(state.room.title)}</h3><p>${esc(state.room.greeting)}</p>`;
-    $("#kicker").textContent = "Invitación privada";
   }
 }
 
@@ -141,14 +171,6 @@ function wireAnalyser() {
     bins = new Uint8Array(analyser.frequencyBinCount);
   } catch { ctx = null; }
 }
-const level = () => {
-  if (!analyser || audio.paused) return 0;
-  analyser.getByteFrequencyData(bins);
-  let s = 0;
-  for (let i = 0; i < 10; i++) s += bins[i];
-  return Math.pow(s / 2550, 2);
-};
-
 let counted = "";
 function play(id) {
   const t = byId(id);
@@ -160,7 +182,10 @@ function play(id) {
   if (!state.queue.includes(id)) state.queue = state.tracks.map((x) => x.id);
   audio.src = t.audio;
   audio.play().catch(() => toast("Toca de nuevo para reproducir."));
-  $("#player").hidden = false;
+  $("#player").classList.remove("empty-deck");
+  $("#p-bpm").textContent = t.bpm || "—";
+  $("#p-key").textContent = t.key || "—";
+  select(id);
   $("#p-img").src = t.cover;
   $("#p-title").textContent = t.title;
   $("#p-sub").textContent = [t.subtitle, t.genre].filter(Boolean).join(" · ");
@@ -171,6 +196,10 @@ function play(id) {
   updateCinema();
   if ("mediaSession" in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: t.subtitle || "Prey Hunter", album: "Prey Hunter Demos", artwork: [{ src: new URL(t.cover, location.href).href }] });
   history.replaceState(null, "", `${location.pathname}${state.room ? `?sala=${state.room.id}&` : "?"}t=${id}`);
+}
+function select(id) {
+  state.selected = id;
+  $$(".card").forEach((c) => c.classList.toggle("selected", c.dataset.id === id));
 }
 function step(d) {
   const i = state.queue.indexOf(state.current);
@@ -205,15 +234,20 @@ function drawWave() {
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.clearRect(0, 0, w, h);
   const peaks = t.peaks.length ? t.peaks : Array(100).fill(40);
-  const n = Math.min(peaks.length, Math.floor(w / 4));
   const done = audio.currentTime / (audio.duration || t.duration || 1);
-  const grad = g.createLinearGradient(0, 0, w, 0);
-  grad.addColorStop(0, "#ff2f3f"); grad.addColorStop(1, "#ff2d87");
-  for (let i = 0; i < n; i++) {
-    const bh = Math.max(2, (peaks[Math.floor((i / n) * peaks.length)] / 100) * h);
-    g.fillStyle = i / n <= done ? grad : "rgba(255,255,255,.22)";
-    g.fillRect((i * w) / n, (h - bh) / 2, Math.max(1.5, w / n - 1.5), bh);
+  for (let x = 0; x < w; x += 2) {
+    const at = (x / w) * (peaks.length - 1), i = Math.floor(at);
+    const v = peaks[i] + ((peaks[i + 1] ?? peaks[i]) - peaks[i]) * (at - i);
+    const grain = 0.82 + 0.18 * Math.abs(Math.sin(x * 12.9898) % 1);
+    const bh = Math.max(2, (v / 100) * grain * (h - 8));
+    const played = x / w <= done;
+    g.fillStyle = played ? "#1d4f8f" : "#2f8cff";
+    g.fillRect(x, (h - bh) / 2, 1.6, bh);
+    g.fillStyle = played ? "#7d93ad" : "#e6f0ff";
+    g.fillRect(x, (h - bh * 0.5) / 2, 1.6, bh * 0.5);
   }
+  g.fillStyle = "#ff3b30";
+  g.fillRect(Math.min(w - 2, done * w), 0, 2, h);
 }
 function seek(e) {
   const r = $("#p-canvas").getBoundingClientRect();
@@ -256,7 +290,7 @@ function saveCart() {
   b.hidden = !state.cart.length;
   b.textContent = state.cart.length;
   updateAddButton();
-  $$(".card").forEach((c) => { const btn = $('[data-act="add"]', c); if (btn) btn.textContent = state.cart.some((x) => x.id === c.dataset.id) ? "En carrito ✓" : "Añadir"; });
+  $$(".card").forEach((c) => { const btn = $('[data-act="add"]', c); if (btn) btn.innerHTML = cartLabel(c.dataset.id); });
 }
 function addToCart(id) {
   if (state.cart.some((c) => c.id === id)) return openDrawer("cart");
@@ -273,6 +307,7 @@ function like(id) {
   const btn = $(`.card[data-id="${id}"] .heart`);
   btn?.classList.toggle("on", on);
   btn?.setAttribute("aria-pressed", on);
+  if (state.favs) renderGrid();
 }
 async function share(id) {
   const base = state.settings.publicUrl || location.origin + location.pathname;
@@ -292,7 +327,7 @@ function markPicks() {
     const on = isPicked(b.closest(".card").dataset.id);
     b.classList.toggle("on", on);
     b.setAttribute("aria-pressed", on);
-    b.textContent = on ? "✓ En el pack" : "+ Pack";
+    b.textContent = on ? "✓" : "+";
   });
 }
 
@@ -450,45 +485,50 @@ function bind() {
     else if (act === "ask") ask(c.dataset.id);
     else if (act === "download") download(c.dataset.id);
     else if (act === "pick") togglePick(c.dataset.id);
-    else if (act === "play" || e.target.closest(".art")) play(c.dataset.id);
+    else if (act === "play") play(c.dataset.id);
+    // En el celular basta un toque; con ratón, un clic selecciona y dos cargan.
+    else if (matchMedia("(pointer: coarse)").matches) play(c.dataset.id);
+    else select(c.dataset.id);
   });
-  // Inclinación 3D de las tarjetas siguiendo el cursor.
-  if (matchMedia("(pointer: fine)").matches && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    $("#grid").addEventListener("pointermove", (e) => {
-      const c = e.target.closest(".card");
-      if (!c) return;
-      const r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
-      c.style.setProperty("--ry", `${(x - 0.5) * 9}deg`);
-      c.style.setProperty("--rx", `${(0.5 - y) * 9}deg`);
-      c.style.setProperty("--mx", `${x * 100}%`);
-      c.style.setProperty("--my", `${y * 100}%`);
-    });
-    $("#grid").addEventListener("pointerout", (e) => {
-      const c = e.target.closest(".card");
-      if (c && !c.contains(e.relatedTarget)) { c.style.removeProperty("--rx"); c.style.removeProperty("--ry"); }
-    });
-  }
+  $("#grid").addEventListener("dblclick", (e) => {
+    const c = e.target.closest(".card");
+    if (c && !e.target.closest("button") && (state.current !== c.dataset.id || audio.paused)) play(c.dataset.id);
+  });
+  $("#grid").addEventListener("keydown", (e) => {
+    const c = e.target.closest(".card");
+    if (!c || e.target !== c) return;
+    if (e.key === "Enter") play(c.dataset.id);
+    const next = e.key === "ArrowDown" ? c.nextElementSibling : e.key === "ArrowUp" ? c.previousElementSibling : null;
+    if (next) { e.preventDefault(); next.focus(); select(next.dataset.id); }
+  });
   $("#search").addEventListener("input", (e) => { state.q = e.target.value; renderGrid(); });
-  $("#sort").addEventListener("change", (e) => { state.sort = e.target.value; renderGrid(true); });
-  $("#chips").addEventListener("click", (e) => { const b = e.target.closest("[data-genre]"); if (b) { state.genre = b.dataset.genre; renderChips(); renderGrid(true); } });
-
-  $("#btn-listen").addEventListener("click", () => {
-    $("#catalogo").scrollIntoView();
-    const first = visibleTracks()[0];
-    if (first && (state.current !== first.id || audio.paused)) play(first.id);
+  $("#sort").addEventListener("change", (e) => { state.sort = e.target.value; renderGrid(); });
+  $(".thead").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-sort]");
+    if (!b) return;
+    state.sort = state.sort === b.dataset.sort ? "new" : b.dataset.sort;
+    $("#sort").value = state.sort;
+    renderGrid();
   });
-  $("#btn-talk").addEventListener("click", () => openDrawer("chat", null));
-  $("#btn-chat").addEventListener("click", () => openDrawer("chat", null));
+  $("#chips").addEventListener("click", (e) => { const b = e.target.closest("[data-genre]"); if (b) { state.genre = b.dataset.genre; state.favs = false; renderChips(); renderGrid(); } });
+  $("#t-favs").addEventListener("click", () => { state.favs = !state.favs; state.genre = ""; renderChips(); renderGrid(); });
+  $("#t-pack").addEventListener("click", openPack);
+  $("#t-cart").addEventListener("click", () => openDrawer("cart"));
+  $("#t-space").addEventListener("click", () => openDrawer("chat", null));
+  $("#refresh").addEventListener("click", () => void reload(true));
+  addEventListener("visibilitychange", () => void reload(false));
+  setInterval(() => void reload(false), 300_000);
+
   $("[data-open=chat]").addEventListener("click", () => openDrawer("chat", null));
+  $("#btn-chat").addEventListener("click", () => openDrawer("chat", null));
   $("#btn-cart").addEventListener("click", () => openDrawer("cart"));
-  $("#more").addEventListener("click", () => { shown += 24; renderGrid(); });
   $("#pick-visible").addEventListener("click", () => { pickMany(visibleTracks().map((t) => t.id)); openPack(); });
-  $("#p-download").addEventListener("click", () => download(state.current));
+  $("#p-download").addEventListener("click", () => (state.current ? download(state.current) : toast("Carga primero una canción.")));
   $("#btn-share").addEventListener("click", () => share());
   $("#d-close").addEventListener("click", closeDrawer);
   $("#shade").addEventListener("click", closeDrawer);
 
-  $("#p-toggle").addEventListener("click", () => state.current && play(state.current));
+  $("#p-toggle").addEventListener("click", () => { const id = state.current || state.selected || visibleTracks()[0]?.id; if (id) play(id); });
   $("#p-prev").addEventListener("click", () => (audio.currentTime > 4 ? (audio.currentTime = 0) : step(-1)));
   $("#p-next").addEventListener("click", () => step(1));
   $("#p-vol").addEventListener("input", (e) => (audio.volume = e.target.value));
@@ -570,24 +610,17 @@ function bind() {
   addEventListener("scroll", () => $("#top").classList.toggle("solid", scrollY > 30), { passive: true });
 }
 
-// ── Motion ─────────────────────────────────────────────────────────────────
+// ── Movimiento ─────────────────────────────────────────────────────────────
 function motion() {
   const intro = $("#intro");
   const leave = () => {
     if (intro.classList.contains("out")) return;
     intro.classList.add("out");
     sessionStorage.setItem("phd-intro", "1");
-    heroIn();
     setTimeout(() => intro.remove(), 900);
   };
-  const heroIn = () => {
-    if (!window.gsap || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    gsap.from("h1 .line>span", { yPercent: 115, rotateX: -80, duration: 1.2, stagger: 0.12, ease: "expo.out", delay: 0.15 });
-    gsap.from(".hero-copy>:not(h1)", { opacity: 0, y: 24, duration: 0.9, stagger: 0.1, delay: 0.5, ease: "power3.out" });
-    gsap.from(".hero-photo img", { scale: 1.22, filter: "brightness(0)", duration: 1.8, ease: "power3.out", clearProps: "filter" });
-  };
-  if (sessionStorage.getItem("phd-intro")) { intro.remove(); heroIn(); }
-  else { intro.addEventListener("click", leave); setTimeout(leave, 2600); }
+  if (sessionStorage.getItem("phd-intro")) intro.remove();
+  else { intro.addEventListener("click", leave); setTimeout(leave, 1800); }
 
   const videos = new IntersectionObserver((list) => list.forEach((v) => (v.isIntersecting ? v.target.play().catch(() => {}) : v.target.pause())), { threshold: 0.3 });
   $$("video").forEach((v) => videos.observe(v));
@@ -595,13 +628,11 @@ function motion() {
   if (!window.gsap || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   gsap.registerPlugin(ScrollTrigger);
   $$(".reveal").forEach((el) => gsap.from(el, { opacity: 0, y: 46, duration: 0.9, ease: "power3.out", scrollTrigger: { trigger: el, start: "top 90%" } }));
-  gsap.to(".hero-photo", { yPercent: 14, opacity: 0.25, ease: "none", scrollTrigger: { trigger: ".hero", start: "top top", end: "bottom top", scrub: true } });
   gsap.fromTo(".photo-band img", { yPercent: -6 }, { yPercent: 10, ease: "none", scrollTrigger: { trigger: ".photo-band", scrub: true } });
 }
 
 async function start() {
   $("#year").textContent = new Date().getFullYear();
-  createScene($("#scene"), level);
   const sala = params.get("sala");
   try {
     const data = await api(`catalog${sala ? `?sala=${encodeURIComponent(sala)}` : ""}`);
@@ -623,7 +654,7 @@ async function start() {
   const wanted = params.get("t");
   if (wanted && byId(wanted)) {
     const card = $(`.card[data-id="${CSS.escape(wanted)}"]`);
-    setTimeout(() => { card?.scrollIntoView({ block: "center" }); card?.classList.add("playing"); toast("Dale play a la canción que te compartieron"); }, 2900);
+    setTimeout(() => { card?.scrollIntoView({ block: "nearest" }); select(wanted); toast("Dale play a la canción que te compartieron"); }, 2200);
   }
   void refreshMe();
   setInterval(() => { if (!state.drawer && !document.hidden) void refreshMe(); }, 60000);
