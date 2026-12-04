@@ -181,8 +181,16 @@ body.has-pack #toast{bottom:170px}
 #player dl div{border:1px solid var(--line);border-radius:3px;padding:1px 8px;min-width:58px;text-align:right}
 #player dt{font-size:9px;color:var(--muted);letter-spacing:.1em}
 #player dd{font:600 14px/1.3 var(--sans);font-variant-numeric:tabular-nums}
-.p-wave{height:64px;background:#050505;border-block:1px solid #1c1c1c}
-#p-canvas{display:block;width:100%;height:100%;cursor:pointer;touch-action:none}
+.p-wave{height:84px;background:#050505;border-block:1px solid #1c1c1c}
+.p-over{height:26px;background:#0a0a0a;border-bottom:1px solid #1c1c1c}
+#p-zoom,#p-canvas{display:block;width:100%;height:100%;touch-action:none}
+#p-zoom{cursor:grab}#p-zoom.grabbing{cursor:grabbing}
+#p-canvas{cursor:pointer}
+#player{position:relative}
+.drop-hint{position:absolute;inset:4px;z-index:6;display:none;place-items:center;border:2px dashed var(--pink);border-radius:6px;background:rgba(6,20,40,.88);color:#fff;font-weight:700;font-size:15px;pointer-events:none}
+#player.drop .drop-hint{display:grid}
+.card[draggable=true]{-webkit-user-select:none;user-select:none}
+.card.dragging{opacity:.5}
 .d-bar{display:flex;align-items:center;gap:10px}
 .d-space{flex:1}
 .p-controls{display:flex;align-items:center;gap:6px}
@@ -209,7 +217,7 @@ body.has-pack #toast{bottom:170px}
 .tool:hover{border-color:var(--pink)}
 .tool.blue{background:var(--grad);border-color:transparent;color:#fff;font-weight:600}
 .list-scroll{flex:1;min-height:0;overflow-y:auto}
-.thead,.card{display:grid;grid-template-columns:34px 34px 34px minmax(90px,150px) minmax(140px,2fr) minmax(110px,1.4fr) minmax(80px,.8fr) 44px 40px 52px minmax(70px,.6fr) 148px;gap:8px;align-items:center;padding:0 8px}
+.thead,.card{display:grid;grid-template-columns:34px 34px 34px minmax(90px,150px) minmax(140px,2fr) minmax(110px,1.4fr) minmax(80px,.8fr) 44px 70px 52px minmax(70px,.6fr) 148px;gap:8px;align-items:center;padding:0 8px}
 .thead{position:sticky;top:0;z-index:4;height:26px;background:#262626;border-bottom:1px solid #000;color:var(--muted);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em}
 .thead button{text-align:left;font:inherit;color:inherit;text-transform:inherit;letter-spacing:inherit;padding:0;white-space:nowrap}
 .thead button.on{color:var(--pink)}
@@ -225,6 +233,7 @@ body.has-pack #toast{bottom:170px}
 .play{position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.45);color:#fff}
 .c-wave svg{display:block;width:100%;height:28px;stroke:#2f8cff;stroke-width:.65;fill:none}
 .card.playing .c-wave svg{stroke:#7cc4ff}
+.c-key{font-variant-numeric:tabular-nums}
 .c-title b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis}
 .c-title small{display:none;color:var(--muted);overflow:hidden;text-overflow:ellipsis}
 .c-sale{color:var(--muted)}.c-sale.disponible{color:#30d158}.c-sale.reservado{color:var(--amber)}.c-sale.vendido{color:#ff6b6b}
@@ -239,14 +248,14 @@ body.has-pack #toast{bottom:170px}
 .free-note b{color:var(--ink)}
 
 @media (max-width:1280px){
-  .thead,.card{grid-template-columns:34px 28px 34px minmax(80px,130px) minmax(140px,2fr) minmax(100px,1.2fr) minmax(80px,.8fr) 52px 148px}
-  .c-bpm,.c-key,.c-sale{display:none}
+  .thead,.card{grid-template-columns:34px 28px 34px minmax(70px,120px) minmax(130px,2fr) minmax(90px,1.2fr) minmax(70px,.8fr) 34px 70px 40px 148px}
+  .c-sale{display:none}
 }
 @media (max-width:980px){
   #top nav{display:none}
   .artist{grid-template-columns:1fr}
   .thead,.card{grid-template-columns:30px 34px minmax(0,1fr) 44px 148px}
-  .card .n,.thead span:nth-child(2),.c-wave,.c-artist,.c-genre{display:none!important}
+  .card .n,.thead span:nth-child(2),.c-wave,.c-artist,.c-genre,.c-bpm,.c-key{display:none!important}
   .c-title small{display:block}
 }
 @media (max-width:720px){
@@ -261,7 +270,8 @@ body.has-pack #toast{bottom:170px}
   #player{padding:8px;gap:8px}
   .p-cover{width:56px;height:56px}
   #player dl{display:none}
-  .p-wave{height:48px}
+  .p-wave{height:58px}
+  .p-over{height:20px}
   #p-vol{display:none}
   .toolbar{flex-wrap:wrap}
   .toolbar input{width:100%}

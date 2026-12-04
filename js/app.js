@@ -1,4 +1,5 @@
 import { initDownloads, download, togglePick, pickMany, openPack, closePack, isFree, isPicked } from "./descargas.js";
+import { initWaves, loadWave, drawWaves } from "./onda.js";
 
 const API = (window.PHD_API || "api").replace(/\/+$/, "");
 const $ = (s, el = document) => el.querySelector(s);
@@ -68,6 +69,8 @@ function visibleTracks() {
 const icon = (d) => `<svg viewBox="0 0 24 24"><path d="${d}"/></svg>`;
 const ICON_DOWNLOAD = icon("M11 4h2v9l3.5-3.5 1.4 1.4L12 16.8l-5.9-5.9 1.4-1.4L11 13zM5 18h14v2H5z");
 const ICON_CART = icon("M3 4h3l2.4 10h10l2.6-7H8l.5 2h9.600l-1.100 3H10L7.600 2H3zM9 19a2 2 0 1 0 .01 0zM17 19a2 2 0 1 0 .01 0z");
+const DRAG = "text/x-prey-track"; // arrastrar una canción de la lista al reproductor
+const canDrag = matchMedia("(pointer: fine)").matches;
 const miniWave = (peaks) => {
   const p = peaks?.length ? peaks : Array(70).fill(30);
   const step = Math.max(1, Math.floor(p.length / 70));
@@ -79,10 +82,10 @@ const cartLabel = (id) => (state.cart.some((c) => c.id === id) ? "✓" : ICON_CA
 
 function card(t, i) {
   const free = isFree(t);
-  return `<article class="card ${state.selected === t.id ? "selected" : ""}" data-id="${esc(t.id)}" tabindex="0">
+  return `<article class="card ${state.selected === t.id ? "selected" : ""}" data-id="${esc(t.id)}" tabindex="0" ${canDrag ? 'draggable="true"' : ""}>
     ${free ? `<button class="pick ${isPicked(t.id) ? "on" : ""}" data-act="pick" aria-pressed="${isPicked(t.id)}" aria-label="Sumar al pack" title="Sumar al pack">${isPicked(t.id) ? "✓" : "+"}</button>` : "<span></span>"}
     <span class="n">${i + 1}</span>
-    <span class="art"><img src="${esc(t.cover)}" alt="" loading="lazy"><button class="play" data-act="play" aria-label="Escuchar ${esc(t.title)}"><svg viewBox="0 0 24 24"><path class="i-play" d="M8 5v14l11-7z"/><path class="i-pause" d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg></button></span>
+    <span class="art"><img src="${esc(t.cover)}" alt="" loading="lazy" draggable="false"><button class="play" data-act="play" aria-label="Escuchar ${esc(t.title)}"><svg viewBox="0 0 24 24"><path class="i-play" d="M8 5v14l11-7z"/><path class="i-pause" d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg></button></span>
     <span class="c-wave">${miniWave(t.peaks)}</span>
     <span class="c-title"><b>${esc(t.title)}</b><small>${esc(t.subtitle || "Prey Hunter")}</small></span>
     <span class="c-artist">${esc(t.subtitle || "Prey Hunter")}</span>
@@ -173,15 +176,22 @@ function wireAnalyser() {
 }
 let counted = "";
 function play(id) {
-  const t = byId(id);
-  if (!t) return;
+  if (!byId(id)) return;
   wireAnalyser();
   if (state.current === id) { audio.paused ? audio.play().catch(() => {}) : audio.pause(); return; }
+  load(id);
+  audio.play().catch(() => toast("Toca de nuevo para reproducir."));
+}
+// Cargar en el reproductor sin sonar todavía, como al arrastrar una canción al plato.
+function load(id) {
+  const t = byId(id);
+  if (!t) return;
   state.current = id;
   state.queue = visibleTracks().map((x) => x.id);
   if (!state.queue.includes(id)) state.queue = state.tracks.map((x) => x.id);
   audio.src = t.audio;
-  audio.play().catch(() => toast("Toca de nuevo para reproducir."));
+  void loadWave(t);
+  $("#p-now").textContent = "0:00";
   $("#player").classList.remove("empty-deck");
   $("#p-bpm").textContent = t.bpm || "—";
   $("#p-key").textContent = t.key || "—";
@@ -196,6 +206,7 @@ function play(id) {
   updateCinema();
   if ("mediaSession" in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: t.subtitle || "Prey Hunter", album: "Prey Hunter Demos", artwork: [{ src: new URL(t.cover, location.href).href }] });
   history.replaceState(null, "", `${location.pathname}${state.room ? `?sala=${state.room.id}&` : "?"}t=${id}`);
+  markPlaying();
 }
 function select(id) {
   state.selected = id;
@@ -224,36 +235,6 @@ audio.addEventListener("timeupdate", () => {
 });
 audio.addEventListener("contextmenu", (e) => e.preventDefault());
 
-function drawWave() {
-  const c = $("#p-canvas");
-  const t = byId(state.current);
-  if (!t || !c.clientWidth) return;
-  const w = c.clientWidth, h = c.clientHeight, dpr = devicePixelRatio || 1;
-  if (c.width !== Math.round(w * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
-  const g = c.getContext("2d");
-  g.setTransform(dpr, 0, 0, dpr, 0, 0);
-  g.clearRect(0, 0, w, h);
-  const peaks = t.peaks.length ? t.peaks : Array(100).fill(40);
-  const done = audio.currentTime / (audio.duration || t.duration || 1);
-  for (let x = 0; x < w; x += 2) {
-    const at = (x / w) * (peaks.length - 1), i = Math.floor(at);
-    const v = peaks[i] + ((peaks[i + 1] ?? peaks[i]) - peaks[i]) * (at - i);
-    const grain = 0.82 + 0.18 * Math.abs(Math.sin(x * 12.9898) % 1);
-    const bh = Math.max(2, (v / 100) * grain * (h - 8));
-    const played = x / w <= done;
-    g.fillStyle = played ? "#1d4f8f" : "#2f8cff";
-    g.fillRect(x, (h - bh) / 2, 1.6, bh);
-    g.fillStyle = played ? "#7d93ad" : "#e6f0ff";
-    g.fillRect(x, (h - bh * 0.5) / 2, 1.6, bh * 0.5);
-  }
-  g.fillStyle = "#ff3b30";
-  g.fillRect(Math.min(w - 2, done * w), 0, 2, h);
-}
-function seek(e) {
-  const r = $("#p-canvas").getBoundingClientRect();
-  if (audio.duration) audio.currentTime = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * audio.duration;
-}
-
 function drawCinema() {
   const c = $("#c-canvas");
   if (c.width !== innerWidth) { c.width = innerWidth; c.height = innerHeight; }
@@ -279,9 +260,35 @@ function updateCinema() {
   $("#c-story").textContent = t.story || "";
 }
 (function tick() {
-  if (state.current && !document.hidden) { drawWave(); if (!$("#cinema").hidden) drawCinema(); }
+  if (state.current && !document.hidden) { drawWaves(); if (!$("#cinema").hidden) drawCinema(); }
   requestAnimationFrame(tick);
 })();
+
+// ── Arrastrar al reproductor ───────────────────────────────────────────────
+function bindDeckDrop() {
+  const grid = $("#grid"), deck = $("#player");
+  grid.addEventListener("dragstart", (e) => {
+    const c = e.target.closest?.(".card");
+    if (!c) return;
+    e.dataTransfer.setData(DRAG, c.dataset.id);
+    e.dataTransfer.effectAllowed = "copy";
+    const img = $("img", c);
+    if (img) e.dataTransfer.setDragImage(img, 16, 16);
+    c.classList.add("dragging");
+    select(c.dataset.id);
+  });
+  grid.addEventListener("dragend", (e) => { e.target.closest?.(".card")?.classList.remove("dragging"); deck.classList.remove("drop"); });
+  const ours = (e) => e.dataTransfer?.types.includes(DRAG);
+  deck.addEventListener("dragover", (e) => { if (!ours(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = "copy"; deck.classList.add("drop"); });
+  deck.addEventListener("dragleave", (e) => { if (!deck.contains(e.relatedTarget)) deck.classList.remove("drop"); });
+  deck.addEventListener("drop", (e) => {
+    if (!ours(e)) return;
+    e.preventDefault();
+    deck.classList.remove("drop");
+    const id = e.dataTransfer.getData(DRAG);
+    if (id !== state.current) load(id);
+  });
+}
 
 // ── Carrito y favoritas ────────────────────────────────────────────────────
 function saveCart() {
@@ -535,10 +542,8 @@ function bind() {
   $("#p-add").addEventListener("click", () => addToCart(state.current));
   $("#p-expand").addEventListener("click", () => { updateCinema(); $("#cinema").hidden = false; });
   $("#c-close").addEventListener("click", () => ($("#cinema").hidden = true));
-  const wave = $("#p-canvas");
-  wave.addEventListener("pointerdown", (e) => { wave.setPointerCapture(e.pointerId); seek(e); });
-  wave.addEventListener("pointermove", (e) => { if (wave.hasPointerCapture(e.pointerId)) seek(e); });
-  wave.addEventListener("keydown", (e) => { if (e.key === "ArrowRight") audio.currentTime += 5; if (e.key === "ArrowLeft") audio.currentTime -= 5; });
+  initWaves(audio, $("#p-zoom"), $("#p-canvas"));
+  bindDeckDrop();
   if ("mediaSession" in navigator) {
     navigator.mediaSession.setActionHandler("previoustrack", () => step(-1));
     navigator.mediaSession.setActionHandler("nexttrack", () => step(1));

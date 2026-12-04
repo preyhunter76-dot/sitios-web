@@ -46,13 +46,15 @@
 
   <section id="catalogo" class="rb">
     <div id="player" class="empty-deck">
+      <div class="drop-hint" aria-hidden="true">Suelta aquí para cargar la canción</div>
       <button class="p-cover" id="p-expand" aria-label="Modo cine"><img id="p-img" src="assets/icon.png" alt=""></button>
       <div class="d-main">
         <div class="d-head">
-          <div class="p-info"><b id="p-title">Carga una canción</b><small id="p-sub">Doble clic en la lista, o toca ▶</small></div>
+          <div class="p-info"><b id="p-title">Carga una canción</b><small id="p-sub">Arrastra una canción hasta aquí, o toca ▶</small></div>
           <dl><div><dt>BPM</dt><dd id="p-bpm">—</dd></div><div><dt>TONO</dt><dd id="p-key">—</dd></div><div><dt>TIEMPO</dt><dd id="p-now">0:00</dd></div><div><dt>TOTAL</dt><dd id="p-dur">0:00</dd></div></dl>
         </div>
-        <div class="p-wave"><canvas id="p-canvas" height="84" role="slider" aria-label="Posición" tabindex="0"></canvas></div>
+        <div class="p-wave"><canvas id="p-zoom" role="slider" aria-label="Posición en la canción: arrastra la onda" aria-valuemin="0" tabindex="0"></canvas></div>
+        <div class="p-over"><canvas id="p-canvas" aria-label="Canción completa"></canvas></div>
         <div class="d-bar">
           <div class="p-controls">
     <button id="p-prev" aria-label="Anterior"><svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6L18 18V6z"/></svg></button>
