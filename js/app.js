@@ -1,22 +1,19 @@
-import { initDownloads, download, togglePick, pickMany, openPack, closePack, isFree, isPicked } from "./descargas.js";
-import { initWaves, loadWave, drawWaves } from "./onda.js";
-
+// Prey Hunter Demos · tienda. Vinilos, precios en vivo, compra en pocos pasos y entrega automática al confirmarse el pago.
 const API = (window.PHD_API || "api").replace(/\/+$/, "");
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
-const write = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* sin almacenamiento */ } };
 const time = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
-
 const params = new URLSearchParams(location.search);
+
 const state = {
-  settings: null, tracks: [], room: null, genre: "", q: "", sort: "new", favs: false, selected: null,
-  cart: read("phd-cart", []), likes: read("phd-likes", []), token: read("phd-token", ""),
-  current: null, queue: [], me: null, drawer: null, chatTrack: null,
+  settings: null, tracks: [], room: null, cur: "USD", cart: read("phd-cart", []), all: false,
+  genre: "", q: "", sort: "new", token: read("phd-token", ""), me: null, view: null, current: null, order: null,
 };
 
-// Enlace privado para recuperar la conversación en otro equipo (#mi=…); no viaja al servidor en la dirección.
+// Enlace privado para recuperar «Mis pedidos» en otro equipo (#mi=…). No viaja al servidor.
 const mine = /[#&]mi=([0-9a-f]{64})/.exec(location.hash);
 if (mine) { state.token = mine[1]; write("phd-token", state.token); history.replaceState(null, "", location.pathname + location.search); }
 
@@ -30,633 +27,509 @@ async function api(route, body) {
     });
   } catch { throw new Error("Sin conexión. Revisa tu internet."); }
   const data = await r.json().catch(() => ({}));
-  if (r.status === 401) { state.token = ""; localStorage.removeItem("phd-token"); }
-  if (!r.ok) throw new Error(data.error || "Algo falló. Inténtalo de nuevo.");
+  if (r.status === 401 && state.token) { state.token = ""; state.me = null; localStorage.removeItem("phd-token"); }
+  if (!r.ok) throw Object.assign(new Error(data.error || "Algo falló. Inténtalo de nuevo."), { status: r.status });
   return data;
 }
 
 let toastTimer;
 function toast(text) {
   const t = $("#toast");
+  ($("#modal").open ? $("#modal") : document.body).append(t);
   t.textContent = text;
   t.classList.add("show");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 3000);
 }
+const safe = (fn) => async (...a) => { try { await fn(...a); } catch (e) { toast(e.message); } };
 
-const money = (n) => `${state.settings.currency} ${Number(n).toLocaleString("es-CO")}`;
-const priceFor = (t, id) => Number(t.prices?.[id]) || state.settings.licenses.find((l) => l.id === id)?.price || 0;
-const fromPrice = (t) => Math.min(...state.settings.licenses.map((l) => priceFor(t, l.id)));
+// ── Moneda y precios ───────────────────────────────────────────────────────
+const FLAGS = { Colombia: "🇨🇴", Chile: "🇨🇱", "Estados Unidos": "🇺🇸", Europa: "🇪🇺" };
+function detectCurrency() {
+  const saved = read("phd-cur", "");
+  if (saved && state.settings.pricing[saved]) return saved;
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "", lang = (navigator.language || "").toLowerCase();
+  if (/Bogota/.test(tz) || lang.endsWith("-co")) return "COP";
+  if (/Santiago|Punta_Arenas/.test(tz) || lang.endsWith("-cl")) return "CLP";
+  if (/^Europe\//.test(tz)) return "EUR";
+  return "USD";
+}
+const fmt = (n, cur = state.cur) => new Intl.NumberFormat("es-CO", { style: "currency", currency: cur, currencyDisplay: "narrowSymbol", maximumFractionDigits: Number.isInteger(n) ? 0 : 2 }).format(n);
+const fmtc = (n, cur = state.cur) => `${fmt(n, cur)} ${cur}`;
+const pr = () => state.settings.pricing[state.cur];
+const unit = (n) => { const p = pr(); let u = p.tiers[0][1]; for (const [m, v] of p.tiers) if (n >= m) u = v; return u; };
+const packOf = (n) => Math.min(unit(n) * n, pr().all);
 const byId = (id) => state.tracks.find((t) => t.id === id);
-const SALE = { disponible: "Disponible", reservado: "Reservado", vendido: "Vendido", escuchar: "A consultar" };
+const onSale = () => state.tracks.filter((t) => t.sale === "disponible");
+const picked = () => (state.all ? onSale() : state.cart.map(byId).filter((t) => t && t.sale === "disponible"));
+const totalFor = (n) => (state.all ? pr().all : packOf(n));
 
-// ── Catálogo (lista tipo organizador de música) ────────────────────────────
+// ── Vinilos ────────────────────────────────────────────────────────────────
+const PAL = [["#ff2f3f", "#ff2d87"], ["#18c8ff", "#3b4bff"], ["#ffb259", "#ff5a1f"], ["#3ddc97", "#b4f23a"], ["#a45bff", "#ff49d4"], ["#ff2d55", "#8a0f2a"], ["#e9f2ff", "#8fa6c9"], ["#12e0c4", "#0a7cff"], ["#ffd23f", "#ff2f3f"], ["#ff6ad5", "#7a5cff"]];
+const palOf = (id) => { let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return PAL[h % PAL.length]; };
+const discStyle = (id) => { const [a, b] = palOf(id); return `--c1:${a};--c2:${b}`; };
+const disc = (id) => `<div class="disc" style="${discStyle(id)}"><span class="lab"><img src="assets/logo-prey-hunter.webp" alt="" loading="lazy"></span></div>`;
+
+// ── Catálogo ───────────────────────────────────────────────────────────────
 const SORTS = {
+  new: (a, b) => String(b.created).localeCompare(String(a.created)),
   plays: (a, b) => b.plays - a.plays,
-  title: (a, b) => a.title.localeCompare(b.title, "es"),
-  artist: (a, b) => a.subtitle.localeCompare(b.subtitle, "es"),
-  genre: (a, b) => a.genre.localeCompare(b.genre, "es"),
   bpm: (a, b) => (a.bpm || 999) - (b.bpm || 999),
-  time: (a, b) => a.duration - b.duration,
+  title: (a, b) => a.title.localeCompare(b.title, "es"),
 };
-function visibleTracks() {
-  const q = state.q.toLowerCase();
-  let list = state.tracks.filter((t) => (!state.genre || t.genre === state.genre) && (!state.favs || state.likes.includes(t.id)) && (!q || `${t.title} ${t.subtitle} ${t.genre} ${t.bpm || ""} ${t.key}`.toLowerCase().includes(q)));
-  if (SORTS[state.sort]) list = [...list].sort(SORTS[state.sort]);
-  return list;
+const RANK = { disponible: 0, escuchar: 1, reservado: 2, vendido: 3 };
+function visible() {
+  const q = state.q.trim().toLowerCase();
+  return state.tracks
+    .filter((t) => (!state.genre || t.genre === state.genre) && (!q || [t.title, t.subtitle, t.genre, t.key, t.bpm].join(" ").toLowerCase().includes(q)))
+    .sort((a, b) => RANK[a.sale] - RANK[b.sale] || Number(!!b.featured) - Number(!!a.featured) || SORTS[state.sort](a, b));
 }
-
-const icon = (d) => `<svg viewBox="0 0 24 24"><path d="${d}"/></svg>`;
-const ICON_DOWNLOAD = icon("M11 4h2v9l3.5-3.5 1.4 1.4L12 16.8l-5.9-5.9 1.4-1.4L11 13zM5 18h14v2H5z");
-const ICON_CART = icon("M3 4h3l2.4 10h10l2.6-7H8l.5 2h9.600l-1.100 3H10L7.600 2H3zM9 19a2 2 0 1 0 .01 0zM17 19a2 2 0 1 0 .01 0z");
-const DRAG = "text/x-prey-track"; // arrastrar una canción de la lista al reproductor
-const canDrag = matchMedia("(pointer: fine)").matches;
-const miniWave = (peaks) => {
-  const p = peaks?.length ? peaks : Array(70).fill(30);
-  const step = Math.max(1, Math.floor(p.length / 70));
-  let d = "", n = 0;
-  for (let i = 0; i < p.length; i += step, n++) { const h = Math.max(3, p[i] * 0.48); d += `M${n + 0.5} ${(50 - h).toFixed(0)}V${(50 + h).toFixed(0)}`; }
-  return `<svg viewBox="0 0 ${n} 100" preserveAspectRatio="none" aria-hidden="true"><path d="${d}"/></svg>`;
-};
-const cartLabel = (id) => (state.cart.some((c) => c.id === id) ? "✓" : ICON_CART);
-
-function card(t, i) {
-  const free = isFree(t);
-  return `<article class="card ${state.selected === t.id ? "selected" : ""}" data-id="${esc(t.id)}" tabindex="0" ${canDrag ? 'draggable="true"' : ""}>
-    ${free ? `<button class="pick ${isPicked(t.id) ? "on" : ""}" data-act="pick" aria-pressed="${isPicked(t.id)}" aria-label="Sumar al pack" title="Sumar al pack">${isPicked(t.id) ? "✓" : "+"}</button>` : "<span></span>"}
-    <span class="n">${i + 1}</span>
-    <span class="art"><img src="${esc(t.cover)}" alt="" loading="lazy" draggable="false"><button class="play" data-act="play" aria-label="Escuchar ${esc(t.title)}"><svg viewBox="0 0 24 24"><path class="i-play" d="M8 5v14l11-7z"/><path class="i-pause" d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg></button></span>
-    <span class="c-wave">${miniWave(t.peaks)}</span>
-    <span class="c-title"><b>${esc(t.title)}</b><small>${esc(t.subtitle || "Prey Hunter")}</small></span>
-    <span class="c-artist">${esc(t.subtitle || "Prey Hunter")}</span>
-    <span class="c-genre">${esc(t.genre)}</span>
-    <span class="c-bpm">${t.bpm || "—"}</span>
-    <span class="c-key">${esc(t.key || "—")}</span>
-    <span class="c-time">${t.duration ? time(t.duration) : "—"}</span>
-    <span class="c-sale ${esc(t.sale)}">${t.sale === "disponible" ? esc(money(fromPrice(t))) : SALE[t.sale] || ""}</span>
-    <span class="acts">
-      <button class="heart ${state.likes.includes(t.id) ? "on" : ""}" data-act="like" aria-label="Favorita" title="Favorita" aria-pressed="${state.likes.includes(t.id)}">♥</button>
-      <button data-act="ask" title="Preguntarle a Prey por esta canción" aria-label="Preguntar">💬</button>
-      <button data-act="share" title="Compartir" aria-label="Compartir">↗</button>
-      ${t.sale !== "vendido" ? `<button data-act="add" title="Añadir al carrito" aria-label="Añadir al carrito">${cartLabel(t.id)}</button>` : "<i></i>"}
-      ${free ? `<button class="dl" data-act="download" title="Descargar" aria-label="Descargar ${esc(t.title)}">${ICON_DOWNLOAD}</button>` : "<i></i>"}
-    </span>
-  </article>`;
+function cardHtml(t) {
+  const inCart = state.all || state.cart.includes(t.id);
+  const cls = ["card", t.sale === "vendido" ? "sold" : "", t.sale === "escuchar" ? "listen" : "", inCart && t.sale === "disponible" ? "in" : "", state.current?.id === t.id && !$("#audio").paused ? "playing" : ""].join(" ");
+  let action = "";
+  if (t.sale === "disponible") action = `<div class="buy"><span class="price">${fmt(unit(1))}</span><button class="add" data-add="${esc(t.id)}" aria-pressed="${inCart}">${inCart ? "✓ En tu pack" : "+ Añadir"}</button></div>`;
+  else if (t.sale === "escuchar") action = `<div class="buy"><span class="price"><small>Consultar</small></span><a class="add" href="${wa(`Hola Prey Hunter, quiero información de «${t.title}».`)}" target="_blank" rel="noopener">Escribir</a></div>`;
+  const stamp = { vendido: "VENDIDA", reservado: "RESERVADA", escuchar: "SOLO ESCUCHAR" }[t.sale];
+  return `<article class="${cls}" data-id="${esc(t.id)}">
+    ${stamp ? `<span class="stamp">${stamp}</span>` : ""}
+    <button class="disc-btn" data-play="${esc(t.id)}" aria-label="Escuchar ${esc(t.title)}">${disc(t.id)}<span class="play" aria-hidden="true">${state.current?.id === t.id && !$("#audio").paused ? "❚❚" : "▶"}</span></button>
+    <h3 title="${esc(t.title)}">${esc(t.title)}</h3>
+    <p class="meta">${esc([t.genre, t.bpm ? `${t.bpm} BPM` : "", t.key].filter(Boolean).join(" · "))}</p>
+    ${action}</article>`;
 }
-
 function renderGrid() {
-  const list = visibleTracks();
-  $("#grid").innerHTML = list.map(card).join("");
-  $("#count").textContent = `${list.length} ${list.length === 1 ? "pista" : "pistas"}`;
-  const empty = $("#empty");
-  empty.hidden = list.length > 0;
-  empty.textContent = state.favs ? "Todavía no marcas favoritas." : state.tracks.length ? "No hay canciones con ese filtro." : "Muy pronto: los primeros demos están saliendo del estudio.";
-  $$(".thead [data-sort]").forEach((b) => b.classList.toggle("on", b.dataset.sort === state.sort));
-  $("#t-favs").classList.toggle("on", state.favs);
-  markPlaying();
+  const list = visible();
+  $("#grid").innerHTML = list.map(cardHtml).join("");
+  $("#empty").hidden = list.length > 0 || !state.tracks.length;
+  const sale = onSale().length;
+  $("#count").textContent = state.tracks.length ? `· ${sale} a la venta de ${state.tracks.length}` : "";
 }
-
 function renderChips() {
-  const genres = [...new Set(state.tracks.map((t) => t.genre).filter(Boolean))];
-  const item = (g, label, n) => `<button type="button" class="${!state.favs && state.genre === g ? "on" : ""}" data-genre="${esc(g)}">${esc(label)} <i>${n}</i></button>`;
-  $("#chips").innerHTML = item("", "♫ Todas", state.tracks.length) + genres.map((g) => item(g, g, state.tracks.filter((t) => t.genre === g).length)).join("");
+  const genres = [...new Set(state.tracks.map((t) => t.genre).filter(Boolean))].sort();
+  $("#chips").innerHTML = genres.length > 1 ? ["", ...genres].map((g) => `<button class="chip ${g === state.genre ? "on" : ""}" data-genre="${esc(g)}">${g ? esc(g) : "Todo"}</button>`).join("") : "";
 }
 
-// Trae canciones nuevas sin recargar la página.
-let checked = Date.now(), checking = false;
-async function reload(manual) {
-  if (checking || (!manual && (state.room || document.hidden || Date.now() - checked < 120_000))) return;
-  checking = true;
-  checked = Date.now();
-  try {
-    const data = await api(`catalog${state.room ? `?sala=${encodeURIComponent(state.room.id)}` : ""}`);
-    const stamp = (list) => list.map((t) => `${t.id}|${t.title}|${t.subtitle}|${t.genre}|${t.sale}|${t.bpm}|${t.key}`).join(";");
-    const fresh = data.tracks.filter((t) => !byId(t.id)).length;
-    const changed = stamp(data.tracks) !== stamp(state.tracks);
-    if (changed) {
-      Object.assign(state, { settings: data.settings, tracks: data.tracks });
-      renderChips();
-      renderGrid();
-    }
-    if (fresh) toast(`${fresh} ${fresh === 1 ? "canción nueva" : "canciones nuevas"}`);
-    else if (manual) toast(changed ? "Lista actualizada" : "Ya tienes la lista al día");
-  } catch (e) { if (manual) toast(e.message); }
-  finally { checking = false; }
+// ── Planes y barra de compra ───────────────────────────────────────────────
+function renderPlans() {
+  const p = pr(), n = onSale().length;
+  const t2 = p.tiers.filter(([m]) => m > 1);
+  $("#plans").innerHTML = `
+    <button class="plan" data-plan="one"><h3>Canción exclusiva</h3><span class="big">${fmt(unit(1))}</span><small>Una canción, solo tuya.</small></button>
+    <button class="plan" data-plan="custom"><h3>Pack a tu medida</h3><span class="big">desde ${fmt(p.tiers[p.tiers.length - 1][1])} c/u</span><small>Más canciones, menos pagas por cada una.</small>
+      <ul class="tiers">${t2.map(([m, v]) => `<li><b>${m}+</b> canciones · ${fmt(v)} c/u</li>`).join("")}</ul></button>
+    <button class="plan top" data-plan="all"><span class="tag">TODO</span><h3>Pack exclusivo completo</h3><span class="big">${fmt(p.all)}</span><small>${n ? `Las ${n} canciones a la venta, en un solo pago.` : "Todo el catálogo a la venta."}</small></button>`;
+  $("#hero-all-price").textContent = n ? fmt(p.all) : "";
 }
-
-function renderStatic() {
-  const s = state.settings;
-  $("#bio").textContent = s.bio;
-  $("#licenses").innerHTML = s.licenses.map((l) => `<div class="license reveal"><h3>${esc(l.name)}</h3><span class="price"><small>desde</small>${esc(money(l.price))}</span><p>${esc(l.desc)}</p></div>`).join("");
-  const links = [["Instagram", s.instagram], ["TikTok", s.tiktok], ["Spotify", s.spotify], ["YouTube", s.youtube]].filter(([, u]) => /^https:\/\//.test(u));
-  if (s.whatsapp) links.push(["WhatsApp", `https://wa.me/${s.whatsapp}`]);
-  $("#socials").innerHTML = links.map(([n, u]) => `<a class="pill" href="${esc(u)}" target="_blank" rel="noopener">${n}</a>`).join("");
-  $("#privacy").append(` Correo: ${s.email}`);
-  if (state.room) {
-    const box = $("#sala");
-    box.hidden = false;
-    box.innerHTML = `<p class="kicker">Sala privada${state.room.guest ? ` · para ${esc(state.room.guest)}` : ""}</p><h3>${esc(state.room.title)}</h3><p>${esc(state.room.greeting)}</p>`;
+function renderBar() {
+  const list = picked(), n = list.length, bar = $("#buybar");
+  document.body.classList.toggle("nobar", !n && !onSale().length);
+  if (!onSale().length) { bar.hidden = true; document.body.classList.add("nobar"); return; }
+  bar.hidden = false;
+  const sw = $("#bb-switch");
+  sw.hidden = true;
+  if (!n) {
+    $("#bb-total").textContent = `Desde ${fmt(pr().tiers[pr().tiers.length - 1][1])} por canción`;
+    $("#bb-nudge").textContent = "Elige tus canciones o llévate todo";
+    $("#bb-buy").textContent = `Pack completo · ${fmt(pr().all)}`;
+    $("#bb-buy").dataset.mode = "all";
+    document.body.classList.remove("nobar");
+    return;
   }
+  const total = totalFor(n), solo = unit(1) * n;
+  const saved = state.all ? onSale().length * unit(1) - total : solo - total;
+  $("#bb-total").textContent = `${state.all ? "Pack completo" : `${n} canción${n === 1 ? "" : "es"}`} · ${fmtc(total)}`;
+  let nudge = saved > 0 ? `Ahorras ${fmt(saved)}` : "";
+  if (!state.all) {
+    const next = pr().tiers.find(([m]) => m > n);
+    if (next) nudge = `Añade ${next[0] - n} más y cada una baja a ${fmt(next[1])}${saved > 0 ? ` · Ahorras ${fmt(saved)}` : ""}`;
+    if (n < onSale().length && total >= pr().all * 0.75) { sw.hidden = false; sw.textContent = `Llévate todo por ${fmt(pr().all)}`; nudge = "El pack completo te sale mejor"; }
+  }
+  $("#bb-nudge").textContent = nudge || "Cada canción es exclusiva";
+  $("#bb-buy").textContent = "Comprar";
+  $("#bb-buy").dataset.mode = "buy";
+  document.body.classList.remove("nobar");
 }
+function saveCart() { write("phd-cart", state.cart); }
+function toggle(id) {
+  const t = byId(id);
+  if (!t || t.sale !== "disponible") return;
+  if (state.all) { state.all = false; state.cart = onSale().map((x) => x.id); }
+  state.cart = state.cart.includes(id) ? state.cart.filter((x) => x !== id) : [...state.cart, id];
+  saveCart();
+  refreshSale();
+}
+function refreshSale() { renderGrid(); renderBar(); }
 
 // ── Reproductor ────────────────────────────────────────────────────────────
 const audio = $("#audio");
-let ctx, analyser, bins;
-function wireAnalyser() {
-  if (ctx) { void ctx.resume(); return; }
-  try {
-    ctx = new AudioContext();
-    analyser = ctx.createAnalyser();
-    analyser.fftSize = 256;
-    analyser.smoothingTimeConstant = 0.75;
-    ctx.createMediaElementSource(audio).connect(analyser);
-    analyser.connect(ctx.destination);
-    bins = new Uint8Array(analyser.frequencyBinCount);
-  } catch { ctx = null; }
-}
-let counted = "";
+const counted = new Set();
 function play(id) {
-  if (!byId(id)) return;
-  wireAnalyser();
-  if (state.current === id) { audio.paused ? audio.play().catch(() => {}) : audio.pause(); return; }
-  load(id);
-  audio.play().catch(() => toast("Toca de nuevo para reproducir."));
-}
-// Cargar en el reproductor sin sonar todavía, como al arrastrar una canción al plato.
-function load(id) {
   const t = byId(id);
   if (!t) return;
-  state.current = id;
-  state.queue = visibleTracks().map((x) => x.id);
-  if (!state.queue.includes(id)) state.queue = state.tracks.map((x) => x.id);
+  if (state.current?.id === id) { audio.paused ? audio.play().catch(() => {}) : audio.pause(); return; }
+  state.current = t;
   audio.src = t.audio;
-  void loadWave(t);
-  $("#p-now").textContent = "0:00";
-  $("#player").classList.remove("empty-deck");
-  $("#p-bpm").textContent = t.bpm || "—";
-  $("#p-key").textContent = t.key || "—";
-  select(id);
-  $("#p-img").src = t.cover;
-  $("#p-title").textContent = t.title;
-  $("#p-sub").textContent = [t.subtitle, t.genre].filter(Boolean).join(" · ");
-  $("#p-dur").textContent = time(t.duration || 0);
-  $("#p-add").hidden = t.sale === "vendido";
-  $("#p-download").hidden = !isFree(t);
-  updateAddButton();
-  updateCinema();
-  if ("mediaSession" in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: t.subtitle || "Prey Hunter", album: "Prey Hunter Demos", artwork: [{ src: new URL(t.cover, location.href).href }] });
-  history.replaceState(null, "", `${location.pathname}${state.room ? `?sala=${state.room.id}&` : "?"}t=${id}`);
-  markPlaying();
+  audio.play().catch(() => toast("No se pudo reproducir. Toca de nuevo."));
+  $("#miniplayer").hidden = false;
+  $("#mp-title").textContent = t.title;
+  $("#mp-sub").textContent = [t.genre, t.bpm ? `${t.bpm} BPM` : ""].filter(Boolean).join(" · ") || "Prey Hunter";
+  $("#mp-disc").setAttribute("style", discStyle(t.id));
+  $("#mp-disc").className = "disc mini";
+  if (!counted.has(id)) { counted.add(id); api("play", { id }).catch(() => {}); }
+  drawWave();
 }
-function select(id) {
-  state.selected = id;
-  $$(".card").forEach((c) => c.classList.toggle("selected", c.dataset.id === id));
+function step(dir) {
+  const list = visible().filter((t) => t.audio);
+  if (!list.length) return;
+  const i = list.findIndex((t) => t.id === state.current?.id);
+  play(list[(i + dir + list.length) % list.length].id);
 }
-function step(d) {
-  const i = state.queue.indexOf(state.current);
-  const next = state.queue[(i + d + state.queue.length) % state.queue.length];
-  if (next && next !== state.current) play(next);
-  else { audio.currentTime = 0; audio.play().catch(() => {}); }
+const PLAY_ICON = '<path fill="currentColor" d="M8 5v14l11-7z"/>', PAUSE_ICON = '<path fill="currentColor" d="M6 5h4v14H6zm8 0h4v14h-4z"/>';
+function syncPlaying() {
+  const on = !audio.paused;
+  $("#miniplayer").classList.toggle("on", on);
+  $("#mp-ico").innerHTML = on ? PAUSE_ICON : PLAY_ICON;
+  $$(".card").forEach((c) => {
+    const here = on && c.dataset.id === state.current?.id;
+    c.classList.toggle("playing", here);
+    const p = $(".play", c);
+    if (p) p.textContent = here ? "❚❚" : "▶";
+  });
 }
-function markPlaying() {
-  $$(".card").forEach((c) => { c.classList.toggle("playing", c.dataset.id === state.current); c.classList.toggle("on", !audio.paused); });
-  $("#player").classList.toggle("on", !audio.paused);
-  $("#c-vinyl").classList.toggle("on", !audio.paused);
-}
-const updateAddButton = () => { $("#p-add").textContent = state.cart.some((c) => c.id === state.current) ? "En carrito ✓" : "Añadir"; };
-
-audio.addEventListener("play", markPlaying);
-audio.addEventListener("pause", markPlaying);
-audio.addEventListener("ended", () => step(1));
-audio.addEventListener("error", () => { if (audio.src) toast("No se pudo cargar este audio."); });
-audio.addEventListener("timeupdate", () => {
-  $("#p-now").textContent = time(audio.currentTime);
-  if (audio.currentTime > 20 && counted !== state.current) { counted = state.current; api("play", { id: state.current }).catch(() => {}); }
-});
-audio.addEventListener("contextmenu", (e) => e.preventDefault());
-
-function drawCinema() {
-  const c = $("#c-canvas");
-  if (c.width !== innerWidth) { c.width = innerWidth; c.height = innerHeight; }
+function drawWave() {
+  const c = $("#mp-wave");
+  if (!c || c.offsetParent === null) return;
+  const dpr = devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight;
+  if (c.width !== w * dpr) { c.width = w * dpr; c.height = h * dpr; }
   const g = c.getContext("2d");
-  g.clearRect(0, 0, c.width, c.height);
-  if (!analyser) return;
-  analyser.getByteFrequencyData(bins);
-  const n = 64, w = c.width / (n * 2);
-  g.fillStyle = "rgba(255,45,135,.5)";
-  for (let i = 0; i < n; i++) {
-    const h = (bins[i] / 255) ** 2 * c.height * 0.3;
-    g.fillRect(c.width / 2 + i * w, c.height - h, w - 3, h);
-    g.fillRect(c.width / 2 - (i + 1) * w, c.height - h, w - 3, h);
-  }
-}
-function updateCinema() {
-  const t = byId(state.current);
-  if (!t) return;
-  $("#c-img").src = t.cover;
-  $("#c-bg").style.backgroundImage = `url("${t.cover.replace(/"/g, "%22")}")`;
-  $("#c-title").textContent = t.title;
-  $("#c-sub").textContent = [t.subtitle, t.genre, t.bpm && `${t.bpm} BPM`].filter(Boolean).join(" · ");
-  $("#c-story").textContent = t.story || "";
-}
-(function tick() {
-  if (state.current && !document.hidden) { drawWaves(); if (!$("#cinema").hidden) drawCinema(); }
-  requestAnimationFrame(tick);
-})();
-
-// ── Arrastrar al reproductor ───────────────────────────────────────────────
-function bindDeckDrop() {
-  const grid = $("#grid"), deck = $("#player");
-  grid.addEventListener("dragstart", (e) => {
-    const c = e.target.closest?.(".card");
-    if (!c) return;
-    e.dataTransfer.setData(DRAG, c.dataset.id);
-    e.dataTransfer.effectAllowed = "copy";
-    const img = $("img", c);
-    if (img) e.dataTransfer.setDragImage(img, 16, 16);
-    c.classList.add("dragging");
-    select(c.dataset.id);
-  });
-  grid.addEventListener("dragend", (e) => { e.target.closest?.(".card")?.classList.remove("dragging"); deck.classList.remove("drop"); });
-  const ours = (e) => e.dataTransfer?.types.includes(DRAG);
-  deck.addEventListener("dragover", (e) => { if (!ours(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = "copy"; deck.classList.add("drop"); });
-  deck.addEventListener("dragleave", (e) => { if (!deck.contains(e.relatedTarget)) deck.classList.remove("drop"); });
-  deck.addEventListener("drop", (e) => {
-    if (!ours(e)) return;
-    e.preventDefault();
-    deck.classList.remove("drop");
-    const id = e.dataTransfer.getData(DRAG);
-    if (id !== state.current) load(id);
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, w, h);
+  const peaks = state.current?.peaks?.length ? state.current.peaks : Array.from({ length: 60 }, (_, i) => 30 + 25 * Math.sin(i / 3));
+  const k = audio.duration ? audio.currentTime / audio.duration : 0, bw = w / peaks.length;
+  peaks.forEach((p, i) => {
+    const bh = Math.max(3, (p / 100) * h);
+    g.fillStyle = i / peaks.length <= k ? "#ff2d87" : "rgba(255,255,255,.28)";
+    g.fillRect(i * bw + 0.5, (h - bh) / 2, Math.max(1, bw - 1.5), bh);
   });
 }
+audio.addEventListener("play", syncPlaying);
+audio.addEventListener("pause", syncPlaying);
+audio.addEventListener("ended", () => step(1));
+audio.addEventListener("timeupdate", () => { $("#mp-time").textContent = time(audio.currentTime || 0); drawWave(); });
+$("#mp-wave").addEventListener("click", (e) => { const r = e.currentTarget.getBoundingClientRect(); if (audio.duration) audio.currentTime = ((e.clientX - r.left) / r.width) * audio.duration; });
+$("#mp-play").addEventListener("click", () => (state.current ? play(state.current.id) : step(1)));
+$("#mp-prev").addEventListener("click", () => step(-1));
+$("#mp-next").addEventListener("click", () => step(1));
+addEventListener("resize", drawWave);
 
-// ── Carrito y favoritas ────────────────────────────────────────────────────
-function saveCart() {
-  write("phd-cart", state.cart);
-  const b = $("#cart-badge");
-  b.hidden = !state.cart.length;
-  b.textContent = state.cart.length;
-  updateAddButton();
-  $$(".card").forEach((c) => { const btn = $('[data-act="add"]', c); if (btn) btn.innerHTML = cartLabel(c.dataset.id); });
+// ── Utilidades de pantalla ─────────────────────────────────────────────────
+const modal = $("#modal");
+const wa = (text) => `https://wa.me/${String(state.settings?.whatsapp || "573163136529").replace(/\D/g, "")}?text=${encodeURIComponent(text)}`;
+function sheet(html, view = null) {
+  state.view = view;
+  document.body.append($("#toast")); // el aviso vive fuera de la ventana para que no se borre al redibujarla
+  modal.innerHTML = `<div class="sheet"><button class="x" data-close aria-label="Cerrar">✕</button>${html}</div>`;
+  if (!modal.open) modal.showModal();
 }
-function addToCart(id) {
-  if (state.cart.some((c) => c.id === id)) return openDrawer("cart");
-  state.cart.push({ id, license: state.settings.licenses[0].id });
-  saveCart();
-  toast(`«${byId(id).title}» está en tu carrito`);
-  window.gsap?.fromTo("#btn-cart", { scale: 1.18 }, { scale: 1, duration: 0.5, ease: "elastic.out(1,.4)" });
+modal.addEventListener("click", (e) => { if (e.target === modal || e.target.closest("[data-close]")) modal.close(); });
+modal.addEventListener("close", () => { state.view = null; });
+async function copyText(text, btn) {
+  try { await navigator.clipboard.writeText(text); } catch { prompt("Copia:", text); return; }
+  if (btn) { const old = btn.textContent; btn.textContent = "✓ Copiado"; btn.classList.add("ok"); setTimeout(() => { btn.textContent = old; btn.classList.remove("ok"); }, 1600); }
 }
-function like(id) {
-  const on = !state.likes.includes(id);
-  state.likes = on ? [...state.likes, id] : state.likes.filter((x) => x !== id);
-  write("phd-likes", state.likes);
-  if (on) api("like", { id }).catch(() => {});
-  const btn = $(`.card[data-id="${id}"] .heart`);
-  btn?.classList.toggle("on", on);
-  btn?.setAttribute("aria-pressed", on);
-  if (state.favs) renderGrid();
+const steps = (n) => `<div class="steps">${[1, 2, 3].map((i) => `<i class="${i <= n ? "on" : ""}"></i>`).join("")}</div>`;
+const payLines = (p, withAmount = "") => `<div class="pay">${(p.lines || []).map(([k, v]) => `<div class="ln"><div><span>${esc(k)}</span><br><b>${esc(v)}</b></div><button class="cp" data-copy="${esc(v)}">Copiar</button></div>`).join("")}${p.link ? `<div class="ln"><div><span>Enlace de pago</span><br><b>${esc(p.name)}</b></div><a class="cp" href="${esc(p.link)}" target="_blank" rel="noopener">Abrir</a></div>` : ""}</div>${withAmount}${p.note ? `<p class="note">${esc(p.note)}</p>` : ""}`;
+
+// ── Datos del comprador ────────────────────────────────────────────────────
+async function loadMe(markSeen = false) {
+  if (!state.token) { state.me = null; return null; }
+  try { state.me = await api(`me${markSeen ? "?visto=1" : ""}`); } catch { state.me = null; }
+  renderBadge();
+  return state.me;
 }
-async function share(id) {
-  const base = state.settings.publicUrl || location.origin + location.pathname;
-  const url = new URL(base);
-  if (state.room) url.searchParams.set("sala", state.room.id);
-  if (id) url.searchParams.set("t", id);
-  const title = id ? `${byId(id).title} · Prey Hunter Demos` : "Prey Hunter Demos";
+function renderBadge() {
+  const b = $("#mine-badge"), me = state.me;
+  const n = me ? me.orders.filter((o) => ["nuevo", "esperando_pago", "pago_reportado"].includes(o.status)).length + (me.fan.unread || 0) : 0;
+  b.hidden = !n;
+  b.textContent = n;
+}
+function guessCountry() {
+  return { COP: "Colombia", CLP: "Chile", EUR: "", USD: "" }[state.cur] || "";
+}
+function dataForm() {
+  const total = totalFor(picked().length);
+  sheet(`${steps(1)}<h2>Tus datos</h2>
+    <div class="sum"><b>${picked().length} canción${picked().length === 1 ? "" : "es"}</b> · ${fmtc(total)}</div>
+    <form class="f" id="fan-form" autocomplete="on">
+      <label>Nombre<input name="name" required minlength="2" maxlength="80" autocomplete="name" placeholder="Tu nombre"></label>
+      <label>WhatsApp (con indicativo)<input name="phone" type="tel" required maxlength="25" autocomplete="tel" placeholder="+57 300 000 0000"></label>
+      <div class="two"><label>Correo<input name="email" type="email" required maxlength="120" autocomplete="email" placeholder="tu@correo.com"></label>
+      <label>País<input name="country" maxlength="60" autocomplete="country-name" value="${esc(guessCountry())}" placeholder="Colombia"></label></div>
+      <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <label class="chk"><input type="checkbox" name="consent" required> Acepto que guarden mis datos para gestionar mi compra y escribirme sobre ella.</label>
+      <label class="chk"><input type="checkbox" name="news"> Quiero enterarme cuando salgan canciones nuevas.</label>
+      <button class="btn big">Continuar al pago</button>
+    </form>`, { type: "data" });
+}
+async function submitFan(form) {
+  const d = Object.fromEntries(new FormData(form));
+  const btn = $("button.big", form);
+  btn.disabled = true;
   try {
-    if (navigator.share && matchMedia("(pointer: coarse)").matches) await navigator.share({ title, url: url.href });
-    else { await navigator.clipboard.writeText(url.href); toast("Enlace copiado"); }
-  } catch (e) { if (e.name !== "AbortError") prompt("Copia el enlace:", url.href); }
+    const { token } = await api("fan", { name: d.name, phone: d.phone, email: d.email, country: d.country, website: d.website, consent: !!d.consent, news: !!d.news });
+    state.token = token;
+    write("phd-token", token);
+    await loadMe();
+    methodStep();
+  } finally { btn.disabled = false; }
 }
 
-// Marca en las tarjetas lo que ya está en el pack de descarga.
-function markPicks() {
-  $$('.card [data-act="pick"]').forEach((b) => {
-    const on = isPicked(b.closest(".card").dataset.id);
-    b.classList.toggle("on", on);
-    b.setAttribute("aria-pressed", on);
-    b.textContent = on ? "✓" : "+";
-  });
+// ── Compra: elegir medio de pago → instrucciones → «Ya pagué» → entrega ────
+async function startCheckout() {
+  const list = picked();
+  if (!list.length) { toast("Elige al menos una canción"); return location.hash = "#catalogo"; }
+  if (!state.token || !(await loadMe())) return dataForm();
+  methodStep();
 }
-
-// ── Panel lateral ──────────────────────────────────────────────────────────
-let poll;
-function openDrawer(view, extra) {
-  state.drawer = view;
-  if (extra !== undefined) state.chatTrack = extra;
-  $("#drawer").hidden = $("#shade").hidden = false;
-  document.body.style.overflow = "hidden";
-  clearInterval(poll);
-  if (view === "cart") renderCart();
-  else { void renderSpace(view); poll = setInterval(() => refreshMe(), 12000); }
+function methodStep() {
+  const list = picked(), total = totalFor(list.length);
+  const options = state.settings.pay.filter((p) => p.currency === state.cur);
+  const who = state.me?.fan?.name ? `<p class="muted">Comprando como <b>${esc(state.me.fan.name)}</b> · <a href="#" data-notme>no soy yo</a></p>` : "";
+  sheet(`${steps(2)}<h2>¿Cómo quieres pagar?</h2>${who}
+    <div class="sum">${state.all ? `<b>Pack exclusivo completo</b> · ${list.length} canciones` : `<ul>${list.slice(0, 12).map((t) => `<li>${esc(t.title)}</li>`).join("")}${list.length > 12 ? `<li>y ${list.length - 12} más…</li>` : ""}</ul>`}
+      <div class="tot"><span>Total</span><span>${fmtc(total)}</span></div></div>
+    ${options.length ? `<div class="methods">${options.map((p) => `<button class="method" data-method="${esc(p.id)}"><span class="fl">${FLAGS[p.country] || "💳"}</span><span><b>${esc(p.name)}</b><small>${esc(p.country)} · ${esc(p.currency)}</small></span></button>`).join("")}</div>`
+      : `<p class="muted">Todavía no tengo un medio de pago en ${state.cur}. Cambia la moneda arriba o <a href="${wa("Hola Prey Hunter, quiero comprar y necesito otra forma de pago.")}" target="_blank" rel="noopener">escríbeme por WhatsApp</a>.</p>`}`, { type: "method" });
 }
-function closeDrawer() {
-  $("#drawer").hidden = $("#shade").hidden = true;
-  document.body.style.overflow = "";
-  state.drawer = null;
-  clearInterval(poll);
-}
-
-function renderCart() {
-  const body = $("#d-body");
-  state.cart = state.cart.filter((c) => byId(c.id));
-  saveCart();
-  if (!state.cart.length) {
-    body.innerHTML = `<h3>Tu carrito</h3><p class="muted">Está vacío. Escucha el catálogo y añade las canciones que quieras.</p><br><button class="btn" data-go="catalogo">Ver catálogo</button>`;
-    return;
-  }
-  const priced = state.cart.filter((c) => byId(c.id).sale === "disponible");
-  const total = priced.reduce((s, c) => s + priceFor(byId(c.id), c.license), 0);
-  // La compra directa solo se ofrece si todo lo de la lista está en venta.
-  const pays = priced.length === state.cart.length ? state.settings.payments : [];
-  body.innerHTML = `<h3>Tu selección</h3>
-    ${state.cart.map((c) => { const t = byId(c.id); return `<div class="item" data-id="${esc(c.id)}">
-      <img src="${esc(t.cover)}" alt="">
-      <div><b>${esc(t.title)}</b>${t.sale === "disponible" ? `<select aria-label="Licencia">${state.settings.licenses.map((l) => `<option value="${esc(l.id)}" ${l.id === c.license ? "selected" : ""}>${esc(l.name)} · ${esc(money(priceFor(t, l.id)))}</option>`).join("")}</select>` : `<p class="muted">A consultar con Prey</p>`}</div>
-      <button class="remove">Quitar</button></div>`; }).join("")}
-    <div class="total"><span class="muted">${state.cart.length} ${state.cart.length === 1 ? "canción" : "canciones"}${priced.length ? " · total estimado" : ""}</span><b>${priced.length ? esc(money(total)) : "Por acordar"}</b></div>
-    <form id="checkout">
-      <label>Mensaje para Prey (opcional)<textarea name="note" rows="3" maxlength="800" placeholder="¿Para qué la quieres? ¿Alguna pregunta?"></textarea></label>
-      ${pays.length ? `<h4>Medio de pago</h4><div class="pay">${pays.map((p, i) => `<label><input type="radio" name="method" value="${esc(p.id)}" ${i ? "" : "checked"}>${esc(p.name)}</label>`).join("")}</div>
-      <label class="check"><input type="checkbox" name="terms"><span>Entiendo que la entrega se hace cuando se confirme el pago y que el uso queda sujeto a las condiciones de la licencia que firmemos.</span></label>` : ""}
-      <p class="error" id="c-error"></p>
-      ${pays.length ? `<button class="btn block" value="compra">Comprar ahora</button>` : ""}
-      <button class="btn ghost block" value="consulta">Enviar mi selección y conversar</button>
-      ${state.cart.some((c) => isFree(byId(c.id))) ? `<button type="button" class="pill" style="justify-content:center" data-pack-cart>Descargar estas canciones</button>` : ""}
-      ${state.settings.whatsapp ? `<a class="pill" style="justify-content:center" id="wa-cart" target="_blank" rel="noopener">Enviarla por WhatsApp</a>` : ""}
-    </form>`;
-  const wa = $("#wa-cart");
-  if (wa) wa.href = `https://wa.me/${state.settings.whatsapp}?text=${encodeURIComponent(`Hola Prey, me interesa esta selección de Prey Hunter Demos:\n${state.cart.map((c) => `• ${byId(c.id).title} (${byId(c.id).sale === "disponible" ? state.settings.licenses.find((l) => l.id === c.license)?.name : "a consultar"})`).join("\n")}`)}`;
-}
-
-async function sendOrder(form, kind) {
-  const error = $("#c-error");
-  const data = new FormData(form);
-  const payload = { kind, items: state.cart, method: data.get("method"), note: data.get("note"), terms: data.get("terms") === "on" };
-  if (kind === "compra" && !payload.terms) { error.textContent = "Marca la casilla de condiciones para comprar."; return; }
-  if (!state.token) { state.pending = { kind: "order", payload }; return openDrawer("orders"); }
-  await submitOrder(payload);
-}
-async function submitOrder(payload) {
+async function createOrder(methodId) {
+  const list = picked();
   try {
-    const { order } = await api("order", payload);
+    const { order } = await api("order", { mode: state.all ? "all" : "custom", ids: list.map((t) => t.id), currency: state.cur, method: methodId });
     state.cart = [];
+    state.all = false;
     saveCart();
-    toast(`Pedido ${order.code} enviado`);
-    openDrawer("orders");
+    await Promise.all([loadMe(), reloadCatalog()]);
+    orderStep(order.id);
   } catch (e) {
-    const error = $("#c-error");
-    if (error) error.textContent = e.message; else toast(e.message);
+    if (e.status === 409) { await reloadCatalog(); state.cart = state.cart.filter((id) => byId(id)?.sale === "disponible"); saveCart(); refreshSale(); modal.close(); }
+    throw e;
   }
 }
-
-const STATES = { nuevo: "Recibido", esperando_pago: "Esperando pago", pago_reportado: "Pago en revisión", pagado: "Pagado", entregado: "Entregado", cancelado: "Cancelado" };
-const when = (iso) => new Date(iso).toLocaleString("es-CO", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
-
-function renderRegister() {
-  $("#d-body").innerHTML = `<div class="who-head"><img src="assets/portrait-prey-hunter.webp" alt=""><div><b>Prey Hunter</b><p class="muted">Conversación directa y privada</p></div></div>
-    <h3>${state.pending ? "Un paso más" : "Preséntate"}</h3>
-    <p class="muted">Dime quién eres para poder responderte. Sin contraseñas.</p><br>
-    <form id="register">
-      <label>Nombre<input name="name" required maxlength="80" autocomplete="name"></label>
-      <label>WhatsApp (con indicativo)<input name="phone" maxlength="25" autocomplete="tel" placeholder="+57 300 000 0000"></label>
-      <label>Correo<input name="email" type="email" maxlength="120" autocomplete="email"></label>
-      <label>País o ciudad<input name="country" maxlength="60" autocomplete="country-name"></label>
-      <input class="hp" name="website" tabindex="-1" autocomplete="off">
-      <label class="check"><input type="checkbox" name="consent" required><span>Autorizo a Prey Hunter a usar estos datos para responderme y gestionar mis pedidos (Ley 1581 de 2012).</span></label>
-      <label class="check"><input type="checkbox" name="news"><span>Quiero enterarme de nuevos demos y lanzamientos.</span></label>
-      <p class="error" id="r-error"></p>
-      <button class="btn block">Entrar al círculo</button>
-    </form>`;
-}
-
-async function renderSpace(view) {
-  if (!state.token) return renderRegister();
-  const t = state.chatTrack && byId(state.chatTrack);
-  $("#d-body").innerHTML = `<div class="who-head"><img src="assets/portrait-prey-hunter.webp" alt=""><div><b>Prey Hunter</b><p class="muted">Tu espacio privado</p></div></div>
-    <div class="tabs"><button class="chip ${view === "chat" ? "on" : ""}" data-view="chat">Chat</button><button class="chip ${view === "orders" ? "on" : ""}" data-view="orders">Mis pedidos</button><button class="chip" id="my-link">Mi enlace privado</button></div>
-    <div id="space"><p class="muted">Cargando…</p></div>
-    ${view === "chat" ? `${t ? `<p class="muted">Sobre: <b>${esc(t.title)}</b></p>` : ""}<form class="composer" id="composer"><textarea name="text" maxlength="1500" placeholder="Escríbele a Prey…" aria-label="Mensaje" required></textarea><button class="btn small">Enviar</button></form>` : ""}`;
-  state.signature = "";
-  await refreshMe(true);
-}
-
-async function refreshMe(force = false) {
-  if (!state.token) return;
-  const open = state.drawer === "chat" || state.drawer === "orders";
-  try { state.me = await api(`me${open ? "?visto=1" : ""}`); } catch (e) {
-    if (!state.token && open) renderRegister();
-    else if (force) $("#space").textContent = e.message;
-    return;
-  }
-  const badge = $("#chat-badge");
-  const unread = open ? 0 : state.me.fan.unread;
-  badge.hidden = !unread;
-  badge.textContent = unread;
-  const box = $("#space");
-  if (!open || !box) return;
-  const signature = JSON.stringify([state.drawer, state.me.messages.length, state.me.orders]);
-  if (!force && signature === state.signature) return;
-  if (!force && box.contains(document.activeElement) && document.activeElement.value) return; // no borrar lo que está escribiendo
-  state.signature = signature;
-  if (state.drawer === "chat") {
-    box.innerHTML = state.me.messages.length
-      ? `<div class="chat">${state.me.messages.map((m) => `<div class="msg ${m.from}">${m.track ? `<b>♪ ${esc(m.track.title)}</b>\n` : ""}${esc(m.text)}<time>${when(m.at)}</time></div>`).join("")}</div>`
-      : `<p class="muted">Hola ${esc(state.me.fan.name.split(" ")[0])}. Escríbeme: te respondo yo.</p><br>`;
-    $("#d-body").scrollTop = $("#d-body").scrollHeight;
-  } else {
-    box.innerHTML = state.me.orders.length ? state.me.orders.map((o) => `<div class="order">
-      <div class="row" style="justify-content:space-between"><b>${esc(o.code)}</b><span class="state ${o.status}">${o.kind === "consulta" && o.status === "nuevo" ? "En conversación" : STATES[o.status]}</span></div>
-      <p class="muted">${when(o.created)}</p>
-      ${o.items.map((i) => `<p>♪ ${esc(i.title)} <span class="muted">· ${esc(i.licenseName)} · ${esc(o.currency)} ${i.price}</span></p>`).join("")}
-      <p><b>Total: ${esc(o.currency)} ${o.total}</b></p>
-      ${o.payment ? `<div class="paybox"><b>${esc(o.payment.name)}</b>\n${esc(o.payment.details)}${/^https:\/\//.test(o.payment.link) ? `\n<a class="btn small" href="${esc(o.payment.link)}" target="_blank" rel="noopener">Ir a pagar</a>` : ""}
-        ${o.method !== "acordar" ? `<form class="paid" data-id="${esc(o.id)}"><input name="reference" required minlength="3" maxlength="200" placeholder="Referencia o número de comprobante" value="${esc(o.reference)}"><button class="btn small ghost">Ya pagué</button></form>` : ""}</div>` : ""}
-      ${/^https:\/\//.test(o.delivery) ? `<p><a class="btn small" href="${esc(o.delivery)}" target="_blank" rel="noopener">Descargar mi música</a></p>` : ""}
-    </div>`).join("") : `<p class="muted">Aún no tienes pedidos.</p>`;
-  }
-}
-
-function ask(id) {
-  openDrawer("chat", id);
-}
-
-// ── Eventos ────────────────────────────────────────────────────────────────
-function bind() {
-  $("#grid").addEventListener("click", (e) => {
-    const c = e.target.closest(".card");
-    if (!c) return;
-    const act = e.target.closest("[data-act]")?.dataset.act;
-    if (act === "add") addToCart(c.dataset.id);
-    else if (act === "like") like(c.dataset.id);
-    else if (act === "share") share(c.dataset.id);
-    else if (act === "ask") ask(c.dataset.id);
-    else if (act === "download") download(c.dataset.id);
-    else if (act === "pick") togglePick(c.dataset.id);
-    else if (act === "play") play(c.dataset.id);
-    // Un clic en la fila (o dos) la reproduce y la pone en la línea de tiempo. Nunca la pausa: para eso está ▶/⏸.
-    else if (!e.target.closest(".acts") && (state.current !== c.dataset.id || audio.paused)) play(c.dataset.id);
-  });
-  $("#grid").addEventListener("keydown", (e) => {
-    const c = e.target.closest(".card");
-    if (!c || e.target !== c) return;
-    if (e.key === "Enter") play(c.dataset.id);
-    const next = e.key === "ArrowDown" ? c.nextElementSibling : e.key === "ArrowUp" ? c.previousElementSibling : null;
-    if (next) { e.preventDefault(); next.focus(); select(next.dataset.id); }
-  });
-  $("#search").addEventListener("input", (e) => { state.q = e.target.value; renderGrid(); });
-  $("#sort").addEventListener("change", (e) => { state.sort = e.target.value; renderGrid(); });
-  $(".thead").addEventListener("click", (e) => {
-    const b = e.target.closest("[data-sort]");
-    if (!b) return;
-    state.sort = state.sort === b.dataset.sort ? "new" : b.dataset.sort;
-    $("#sort").value = state.sort;
-    renderGrid();
-  });
-  $("#chips").addEventListener("click", (e) => { const b = e.target.closest("[data-genre]"); if (b) { state.genre = b.dataset.genre; state.favs = false; renderChips(); renderGrid(); } });
-  $("#t-favs").addEventListener("click", () => { state.favs = !state.favs; state.genre = ""; renderChips(); renderGrid(); });
-  $("#t-pack").addEventListener("click", openPack);
-  $("#t-cart").addEventListener("click", () => openDrawer("cart"));
-  $("#t-space").addEventListener("click", () => openDrawer("chat", null));
-  $("#refresh").addEventListener("click", () => void reload(true));
-  addEventListener("visibilitychange", () => void reload(false));
-  setInterval(() => void reload(false), 300_000);
-
-  $("[data-open=chat]").addEventListener("click", () => openDrawer("chat", null));
-  $("#btn-chat").addEventListener("click", () => openDrawer("chat", null));
-  $("#btn-cart").addEventListener("click", () => openDrawer("cart"));
-  $("#pick-visible").addEventListener("click", () => { pickMany(visibleTracks().map((t) => t.id)); openPack(); });
-  $("#p-download").addEventListener("click", () => (state.current ? download(state.current) : toast("Carga primero una canción.")));
-  $("#btn-share").addEventListener("click", () => share());
-  $("#d-close").addEventListener("click", closeDrawer);
-  $("#shade").addEventListener("click", closeDrawer);
-
-  $("#p-toggle").addEventListener("click", () => { const id = state.current || state.selected || visibleTracks()[0]?.id; if (id) play(id); });
-  $("#p-prev").addEventListener("click", () => (audio.currentTime > 4 ? (audio.currentTime = 0) : step(-1)));
-  $("#p-next").addEventListener("click", () => step(1));
-  $("#p-vol").addEventListener("input", (e) => (audio.volume = e.target.value));
-  $("#p-add").addEventListener("click", () => addToCart(state.current));
-  $("#p-expand").addEventListener("click", () => { updateCinema(); $("#cinema").hidden = false; });
-  $("#c-close").addEventListener("click", () => ($("#cinema").hidden = true));
-  initWaves(audio, $("#p-zoom"), $("#p-canvas"));
-  bindDeckDrop();
-  if ("mediaSession" in navigator) {
-    navigator.mediaSession.setActionHandler("previoustrack", () => step(-1));
-    navigator.mediaSession.setActionHandler("nexttrack", () => step(1));
-  }
-  addEventListener("keydown", (e) => {
-    if (e.key === "Escape") { if (!$("#pack").hidden) closePack(); else if (!$("#cinema").hidden) $("#cinema").hidden = true; else if (state.drawer) closeDrawer(); }
-    if (e.code === "Space" && state.current && !e.target.closest("input,textarea,select,button,summary,a")) { e.preventDefault(); play(state.current); }
-  });
-
-  const body = $("#d-body");
-  body.addEventListener("click", async (e) => {
-    const item = e.target.closest(".item");
-    if (item && e.target.classList.contains("remove")) { state.cart = state.cart.filter((c) => c.id !== item.dataset.id); saveCart(); renderCart(); }
-    const view = e.target.closest("[data-view]");
-    if (view) openDrawer(view.dataset.view);
-    if (e.target.closest("[data-go]")) { closeDrawer(); $("#catalogo").scrollIntoView(); }
-    if (e.target.closest("[data-pack-cart]")) { const ids = state.cart.map((c) => c.id); closeDrawer(); pickMany(ids); openPack(); }
-    if (e.target.id === "my-link") {
-      const url = `${state.settings.publicUrl || location.origin + location.pathname}#mi=${state.token}`;
-      try { await navigator.clipboard.writeText(url); toast("Copiado. Es privado: no lo compartas."); } catch { prompt("Guarda tu enlace privado:", url); }
+const dlBase = (() => {
+  const fixed = (window.PHD_FULL || "").replace(/\/+$/, ""), link = window.PHD_ENLACE || "";
+  let found = { at: 0, url: "" };
+  return async () => {
+    if (fixed || !link) return fixed;
+    if (Date.now() - found.at > 60_000) {
+      try {
+        const { url } = await (await fetch(`${link}${link.includes("?") ? "&" : "?"}t=${Date.now()}`, { cache: "no-store", signal: AbortSignal.timeout(8000) })).json();
+        found = { at: Date.now(), url: /^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(url) ? url : "" };
+      } catch { found = { at: 0, url: "" }; }
     }
-  });
-  body.addEventListener("change", (e) => {
-    const item = e.target.closest(".item");
-    if (!item) return;
-    state.cart.find((c) => c.id === item.dataset.id).license = e.target.value;
-    saveCart();
-    renderCart();
-  });
-  body.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const form = e.target;
-    const button = e.submitter;
-    if (button) button.disabled = true;
-    try {
-      if (form.id === "checkout") await sendOrder(form, button?.value || "consulta");
-      if (form.id === "register") {
-        const d = Object.fromEntries(new FormData(form));
-        try {
-          const { token } = await api("fan", { ...d, consent: d.consent === "on", news: d.news === "on" });
-          state.token = token;
-          write("phd-token", token);
-        } catch (err) { $("#r-error").textContent = err.message; return; }
-        const pending = state.pending;
-        state.pending = null;
-        if (pending) await submitOrder(pending.payload);
-        else openDrawer("chat");
-      }
-      if (form.id === "composer") {
-        const text = form.text.value.trim();
-        if (!text) return;
-        await api("message", { text, trackId: state.chatTrack });
-        form.reset();
-        state.chatTrack = null;
-        await refreshMe(true);
-      }
-      if (form.classList.contains("paid")) {
-        await api("order-paid", { id: form.dataset.id, reference: form.reference.value });
-        toast("Recibido. Confirmo tu pago y te aviso.");
-        document.activeElement?.blur();
-        await refreshMe(true);
-      }
-    } catch (err) { toast(err.message); }
-    finally { if (button) button.disabled = false; }
-  });
-  body.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" && !e.shiftKey && e.target.closest("#composer")) { e.preventDefault(); e.target.form.requestSubmit(); }
-  });
-  addEventListener("scroll", () => $("#top").classList.toggle("solid", scrollY > 30), { passive: true });
-}
-
-// ── Movimiento ─────────────────────────────────────────────────────────────
-function motion() {
-  const intro = $("#intro");
-  const leave = () => {
-    if (intro.classList.contains("out")) return;
-    intro.classList.add("out");
-    sessionStorage.setItem("phd-intro", "1");
-    setTimeout(() => intro.remove(), 900);
+    return found.url;
   };
-  if (sessionStorage.getItem("phd-intro")) intro.remove();
-  else { intro.addEventListener("click", leave); setTimeout(leave, 1800); }
-
-  const videos = new IntersectionObserver((list) => list.forEach((v) => (v.isIntersecting ? v.target.play().catch(() => {}) : v.target.pause())), { threshold: 0.3 });
-  $$("video").forEach((v) => videos.observe(v));
-
-  if (!window.gsap || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  gsap.registerPlugin(ScrollTrigger);
-  $$(".reveal").forEach((el) => gsap.from(el, { opacity: 0, y: 46, duration: 0.9, ease: "power3.out", scrollTrigger: { trigger: el, start: "top 90%" } }));
-  gsap.fromTo(".photo-band img", { yPercent: -6 }, { yPercent: 10, ease: "none", scrollTrigger: { trigger: ".photo-band", scrub: true } });
+})();
+async function downloadOne(path) {
+  const base = await dlBase();
+  if (!base) throw new Error("Mi PC está apagado ahora mismo. Tu compra está guardada: vuelve en unos minutos o escríbeme por WhatsApp.");
+  const a = document.createElement("a");
+  a.href = `${base}${path}`;
+  a.rel = "noopener";
+  document.body.append(a);
+  a.click();
+  a.remove();
+}
+function orderCard(o, full = true) {
+  const open = ["nuevo", "esperando_pago"].includes(o.status), reported = o.status === "pago_reportado", done = ["pagado", "entregado"].includes(o.status);
+  const badge = done ? `<span class="status ok">PAGADO</span>` : reported ? `<span class="status wait">VERIFICANDO PAGO</span>` : open ? `<span class="status wait">ESPERANDO TU PAGO</span>` : `<span class="status bad">CANCELADO</span>`;
+  const items = o.mode === "all" ? `Pack exclusivo completo · ${o.items.length} canciones` : o.items.length <= 3 ? o.items.map((i) => i.title).join(", ") : `${o.items.length} canciones`;
+  let body = "";
+  if (open && o.payment) {
+    body = `<div class="amount"><span>Envía exactamente</span><b>${fmtc(o.total, o.currency)}</b></div>
+      <p><b>${esc(o.payment.name)}</b></p>${payLines(o.payment)}
+      <form class="f" data-report="${esc(o.id)}"><label>Cuando pagues, escribe aquí el número de comprobante o referencia<input name="reference" required minlength="3" maxlength="200" placeholder="Ej. M1234567 o últimos dígitos"></label><button class="btn big">Ya pagué</button></form>`;
+  } else if (reported) {
+    body = `<div class="center-box"><div class="spinner"></div><p><b>Estoy verificando tu pago</b><br><span class="muted">Referencia: ${esc(o.reference)}. Cuando lo confirme, tus canciones aparecen aquí solas. Puedes dejar esta ventana abierta.</span></p></div>`;
+  } else if (done) {
+    body = o.downloads?.length
+      ? `<div class="dls">${o.downloads.map((d) => `<a class="dl" href="#" data-dl="${esc(d.path)}"><span>⬇ ${esc(d.title)}</span><b>Descargar</b></a>`).join("")}</div>
+         ${o.downloads.length > 1 ? `<button class="btn" data-dlall="${esc(o.id)}">Descargar todas (${o.downloads.length})</button>` : ""}
+         <p class="muted" style="font-size:.8rem">Cada canción es exclusiva y para tocarla en tus shows. No se distribuye. Guarda esta página: puedes volver a descargar cuando quieras.</p>`
+      : `<p class="muted">Tu pago está confirmado. Estoy preparando los archivos; si no aparecen en unos minutos, escríbeme.</p>`;
+  }
+  return `<div class="ord" data-order="${esc(o.id)}"><header><div><b>${esc(o.code)}</b><br><small class="muted">${esc(items)} · ${fmtc(o.total, o.currency)}</small></div>${badge}</header>${full ? body : ""}</div>`;
+}
+function orderStep(id) {
+  const o = state.me?.orders.find((x) => x.id === id);
+  if (!o) return;
+  const done = ["pagado", "entregado"].includes(o.status);
+  sheet(`${steps(done || o.status === "pago_reportado" ? 3 : 2)}<h2>${done ? "¡Listo, son tuyas!" : o.status === "pago_reportado" ? "Pago en revisión" : "Realiza tu pago"}</h2>${orderCard(o)}<p class="muted" style="font-size:.8rem">¿Dudas? <a href="${wa(`Hola Prey Hunter, tengo una duda con mi pedido ${o.code}.`)}" target="_blank" rel="noopener">Escríbeme por WhatsApp</a></p>`, { type: "order", id });
+}
+async function reportPaid(form) {
+  const id = form.dataset.report;
+  await api("order-paid", { id, reference: new FormData(form).get("reference") });
+  await loadMe();
+  toast("Recibido. Verifico tu pago en breve.");
+  state.view?.type === "order" ? orderStep(id) : mineView();
 }
 
-async function start() {
-  $("#year").textContent = new Date().getFullYear();
-  const sala = params.get("sala");
-  try {
-    const data = await api(`catalog${sala ? `?sala=${encodeURIComponent(sala)}` : ""}`);
-    Object.assign(state, { settings: data.settings, tracks: data.tracks, room: data.room });
-    if (data.roomExpired) toast("Esa sala privada ya no está activa.");
-  } catch (e) {
-    $("#intro").remove();
-    $("#empty").hidden = false;
-    $("#empty").textContent = `No pudimos cargar el catálogo. ${e.message}`;
+// ── Mis pedidos y mensajes ─────────────────────────────────────────────────
+async function mineView(tab = "orders") {
+  if (!state.token || !(await loadMe(tab === "chat"))) {
+    return sheet(`<h2>Mis pedidos</h2><p class="muted">Aquí verás tus pedidos y descargas. Todavía no has comprado en este dispositivo.</p>
+      <p class="muted">¿Compraste antes? Abre el enlace privado que guardaste (termina en <code>#mi=…</code>).</p><a class="btn" href="#catalogo" data-close>Ver canciones</a>`, { type: "mine" });
+  }
+  const me = state.me;
+  const body = tab === "chat"
+    ? `<div class="chat" id="chat">${me.messages.length ? me.messages.map((m) => `<div class="msg ${m.from}">${esc(m.text)}<time>${new Date(m.at).toLocaleString("es-CO", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}</time></div>`).join("") : `<p class="muted">Escríbeme lo que necesites.</p>`}</div>
+      <form class="f" id="msg-form"><textarea name="text" rows="2" maxlength="1500" required placeholder="Tu mensaje…"></textarea><button class="btn">Enviar</button></form>`
+    : me.orders.length ? me.orders.map((o) => orderCard(o)).join("") : `<p class="muted">Todavía no tienes pedidos.</p>`;
+  sheet(`<h2>Hola, ${esc(me.fan.name.split(" ")[0])}</h2>
+    <div class="tabs"><button class="chip ${tab === "orders" ? "on" : ""}" data-tab="orders">Pedidos</button><button class="chip ${tab === "chat" ? "on" : ""}" data-tab="chat">Mensajes${me.fan.unread && tab !== "chat" ? ` (${me.fan.unread})` : ""}</button></div>${body}
+    <p class="muted" style="font-size:.78rem">Tu enlace privado para entrar desde otro equipo: <a href="#" data-mylink>copiar</a></p>`, { type: "mine", tab });
+  const chat = $("#chat");
+  if (chat) chat.scrollTop = chat.scrollHeight;
+}
+
+// Mientras haya algo por confirmar, se revisa solo: cuando el pago entra, aparece la descarga sin recargar.
+let pollTimer;
+function poll() {
+  clearTimeout(pollTimer);
+  pollTimer = setTimeout(async () => {
+    if (document.hidden || !state.token) return poll();
+    const before = JSON.stringify((state.me?.orders || []).map((o) => [o.id, o.status]));
+    const pending = (state.me?.orders || []).some((o) => ["esperando_pago", "pago_reportado", "nuevo"].includes(o.status));
+    if (pending || state.view) {
+      await loadMe(state.view?.tab === "chat");
+      const after = JSON.stringify((state.me?.orders || []).map((o) => [o.id, o.status]));
+      if (before !== after && state.me) {
+        if ((state.me.orders || []).some((o) => ["pagado", "entregado"].includes(o.status) && before.includes(`"${o.id}","`) && !before.includes(`"${o.id}","${o.status}"`))) {
+          toast("¡Pago confirmado! Ya puedes descargar");
+          reloadCatalog();
+        }
+        if (state.view?.type === "order") orderStep(state.view.id);
+        else if (state.view?.type === "mine" && state.view.tab !== "chat") mineView("orders");
+      }
+    }
+    poll();
+  }, 7000);
+}
+
+// ── Medios de pago visibles para todos ─────────────────────────────────────
+function renderPay() {
+  $("#paygrid").innerHTML = state.settings.pay.map((p) => `<button class="paycard" data-paycard="${esc(p.id)}"><span class="fl">${FLAGS[p.country] || "💳"}</span><b>${esc(p.name)}</b><small>${esc(p.country)}</small><i>${esc(p.currency)}</i></button>`).join("");
+}
+function showPay(id) {
+  const p = state.settings.pay.find((x) => x.id === id);
+  if (!p) return;
+  sheet(`<h2>${FLAGS[p.country] || ""} ${esc(p.name)}</h2><p class="muted">Pagos en ${esc(p.currency)}. Copia cada dato con un toque.</p>${payLines(p)}
+    <button class="btn big" data-close data-goto="#catalogo">Elegir canciones y pagar</button>`, { type: "pay" });
+}
+
+// ── Carga ──────────────────────────────────────────────────────────────────
+async function reloadCatalog() {
+  const data = await api(`catalog${params.get("sala") ? `?sala=${encodeURIComponent(params.get("sala"))}` : ""}`);
+  state.settings = data.settings;
+  state.tracks = data.tracks;
+  state.room = data.room;
+  state.cart = state.cart.filter((id) => byId(id)?.sale === "disponible");
+  saveCart();
+  renderAll();
+}
+function renderSocial() {
+  const s = state.settings;
+  $("#social").innerHTML = [["Instagram", s.instagram], ["TikTok", s.tiktok], ["Spotify", s.spotify], ["YouTube", s.youtube]].filter(([, u]) => u).map(([n, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${n}</a>`).join("");
+  $("#artist-name").textContent = s.artist;
+  $("#bio").textContent = s.bio;
+  $("#wa").href = wa("Hola Prey Hunter, vi tu tienda de demos y quiero información.");
+}
+function renderRoom() {
+  const box = $("#sala");
+  if (state.room) {
+    box.hidden = false;
+    box.innerHTML = `<b>${esc(state.room.title)}</b>${state.room.guest ? ` · para ${esc(state.room.guest)}` : ""}${state.room.greeting ? `<br><span class="muted">${esc(state.room.greeting)}</span>` : ""}`;
+  } else if (params.get("sala")) { box.hidden = false; box.textContent = "Esta sala privada ya no está disponible. Aquí tienes la colección completa."; }
+  else box.hidden = true;
+}
+function renderCur() {
+  const sel = $("#cur");
+  sel.innerHTML = Object.keys(state.settings.pricing).map((c) => `<option ${c === state.cur ? "selected" : ""}>${c}</option>`).join("");
+}
+function renderAll() {
+  renderCur(); renderRoom(); renderPlans(); renderChips(); renderGrid(); renderBar(); renderPay(); renderSocial();
+}
+
+document.addEventListener("click", safe(async (e) => {
+  const t = e.target;
+  const add = t.closest("[data-add]"), pl = t.closest("[data-play]"), chip = t.closest("[data-genre]");
+  if (add) return toggle(add.dataset.add);
+  if (pl) return play(pl.dataset.play);
+  if (chip) { state.genre = chip.dataset.genre; renderChips(); return renderGrid(); }
+  const plan = t.closest("[data-plan]");
+  if (plan) {
+    if (plan.dataset.plan === "all") { state.all = true; refreshSale(); return startCheckout(); }
+    state.all = false; refreshSale();
+    toast(plan.dataset.plan === "one" ? "Elige tu canción y pulsa «+ Añadir»" : "Añade las que quieras: entre más, menos pagas por cada una");
+    return $("#catalogo").scrollIntoView();
+  }
+  if (t.closest("#hero-all")) { state.all = true; refreshSale(); return startCheckout(); }
+  if (t.closest("#bb-buy")) { if ($("#bb-buy").dataset.mode === "all") state.all = true; refreshSale(); return startCheckout(); }
+  if (t.closest("#bb-switch")) { state.all = true; refreshSale(); return startCheckout(); }
+  if (t.closest("#btn-mine")) return mineView();
+  const cp = t.closest("[data-copy]");
+  if (cp) return copyText(cp.dataset.copy, cp);
+  const method = t.closest("[data-method]");
+  if (method) return createOrder(method.dataset.method);
+  const pc = t.closest("[data-paycard]");
+  if (pc) return showPay(pc.dataset.paycard);
+  const dl = t.closest("[data-dl]");
+  if (dl) { e.preventDefault(); return downloadOne(dl.dataset.dl); }
+  const dlAll = t.closest("[data-dlall]");
+  if (dlAll) {
+    const o = state.me?.orders.find((x) => x.id === dlAll.dataset.dlall);
+    for (const d of o?.downloads || []) { await downloadOne(d.path); await new Promise((r) => setTimeout(r, 900)); }
     return;
   }
-  renderStatic();
-  renderChips();
-  initDownloads({ byId, esc, toast, onChange: markPicks });
-  renderGrid();
-  bind();
-  saveCart();
-  motion();
-  const wanted = params.get("t");
-  if (wanted && byId(wanted)) {
-    const card = $(`.card[data-id="${CSS.escape(wanted)}"]`);
-    setTimeout(() => { card?.scrollIntoView({ block: "nearest" }); select(wanted); toast("Dale play a la canción que te compartieron"); }, 2200);
+  const tab = t.closest("[data-tab]");
+  if (tab) return mineView(tab.dataset.tab);
+  if (t.closest("[data-notme]")) { e.preventDefault(); state.token = ""; state.me = null; localStorage.removeItem("phd-token"); renderBadge(); return dataForm(); }
+  if (t.closest("[data-mylink]")) { e.preventDefault(); return copyText(`${location.origin}${location.pathname}#mi=${state.token}`, null).then(() => toast("Enlace privado copiado. No lo compartas.")); }
+  const go = t.closest("[data-goto]");
+  if (go) setTimeout(() => (location.hash = go.dataset.goto), 50);
+}));
+document.addEventListener("submit", safe(async (e) => {
+  const f = e.target;
+  e.preventDefault();
+  if (f.id === "fan-form") return submitFan(f);
+  if (f.dataset.report) return reportPaid(f);
+  if (f.id === "msg-form") {
+    const text = new FormData(f).get("text").trim();
+    if (!text) return;
+    await api("message", { text });
+    return mineView("chat");
   }
-  void refreshMe();
-  setInterval(() => { if (!state.drawer && !document.hidden) void refreshMe(); }, 60000);
-}
-start();
+}));
+$("#cur").addEventListener("change", (e) => { state.cur = e.target.value; write("phd-cur", state.cur); renderPlans(); refreshSale(); });
+$("#q").addEventListener("input", (e) => { state.q = e.target.value; renderGrid(); });
+$("#sort").addEventListener("change", (e) => { state.sort = e.target.value; renderGrid(); });
+
+(async function init() {
+  $("#year").textContent = new Date().getFullYear();
+  try {
+    await reloadCatalog();
+  } catch (e) {
+    $("#grid").innerHTML = `<p class="muted">${esc(e.message)} <a href="">Reintentar</a></p>`;
+    return;
+  }
+  state.cur = detectCurrency();
+  renderAll();
+  await loadMe();
+  poll();
+  const only = params.get("t");
+  if (only && byId(only)) {
+    const el = $(`.card[data-id="${CSS.escape(only)}"]`);
+    el?.classList.add("hl");
+    el?.scrollIntoView({ block: "center" });
+  }
+})();
