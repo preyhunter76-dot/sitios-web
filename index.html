@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Envía tu demo · Cartel Music</title>
+  <meta name="description" content="Envía tu demo a Cartel Music, el sello de Prey Hunter. Sube tu canción con toda su información y la escuchamos personalmente.">
+  <meta name="theme-color" content="#050605">
+  <meta property="og:title" content="Envía tu demo · Cartel Music">
+  <meta property="og:description" content="Sube tu canción con su información completa y llega directo al estudio de Prey Hunter.">
+  <meta property="og:image" content="https://cartel-music.vercel.app/img/og-cartel.jpg">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/webp" href="https://cartel-music.vercel.app/img/logo-cartel-music.webp">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+</head>
+<body>
+  <!-- Cinematic intro (skipped on click, on repeat visits and with reduced motion) -->
+  <div id="intro" class="intro" aria-hidden="true">
+    <div class="intro-bar top"></div>
+    <div class="intro-bar bottom"></div>
+    <p class="intro-pre">Cartel Music presenta</p>
+    <p class="intro-title">Demos abiertos</p>
+    <button class="intro-skip" type="button" tabindex="-1">Saltar intro</button>
+  </div>
+
+  <div class="grain" aria-hidden="true"></div>
+  <div class="progress-line" aria-hidden="true"><i id="scrollBar"></i></div>
+  <div class="cursor-glow" aria-hidden="true"></div>
+
+  <header class="nav">
+    <a class="brand" href="#top" aria-label="Cartel Music · inicio">
+      <img src="https://cartel-music.vercel.app/img/logo-cartel-music.webp" alt="" width="38" height="44">
+      <span>Cartel Music</span>
+    </a>
+    <nav aria-label="Secciones">
+      <a href="#proceso">Proceso</a>
+      <a href="#buscamos">Qué buscamos</a>
+      <a href="#faq">Preguntas</a>
+    </nav>
+    <a class="btn btn-sm magnetic" href="#enviar">Enviar demo</a>
+  </header>
+
+  <main id="top">
+    <!-- HERO with the 3D stage -->
+    <section class="hero" aria-labelledby="heroTitle">
+      <canvas id="stage" class="stage" aria-hidden="true"></canvas>
+      <div class="hero-fallback" aria-hidden="true"></div>
+      <div class="hero-shade" aria-hidden="true"></div>
+      <div class="hero-copy">
+        <p class="eyebrow reveal"><span class="live"></span> Demos abiertos · Sello de Prey Hunter · Cali, Colombia</p>
+        <h1 id="heroTitle" class="split">Tu próximo<br><em>lanzamiento</em><br>empieza aquí</h1>
+        <p class="lead reveal">Sube tu canción con su información completa. Llega directo al estudio y la escuchamos personalmente, de principio a fin. Si encaja con el sello, te contactamos.</p>
+        <div class="cta reveal">
+          <a class="btn magnetic" href="#enviar">Enviar mi demo <span aria-hidden="true">→</span></a>
+          <a class="btn ghost" href="#proceso">Cómo funciona</a>
+        </div>
+      </div>
+      <ul class="stats reveal" aria-label="Cartel Music en cifras">
+        <li><b data-count="478" data-suffix=" mil">0</b><span>oyentes mensuales de Prey Hunter en Spotify</span></li>
+        <li><b data-count="66" data-suffix=" M">0</b><span>reproducciones verificadas del catálogo</span></li>
+        <li><b data-count="2014" data-plain="1">0</b><span>en la industria desde</span></li>
+        <li><b>0 $</b><span>cuesta enviar y escuchar tu demo</span></li>
+      </ul>
+      <a class="scroll-hint" href="#proceso" aria-label="Bajar"><span></span></a>
+    </section>
+
+    <!-- PROCESS -->
+    <section id="proceso" class="section">
+      <div class="section-head">
+        <p class="kicker">01 · El proceso</p>
+        <h2 class="split">Del estudio de tu casa<br>al catálogo del sello</h2>
+      </div>
+      <ol class="timeline">
+        <li class="tl-item"><span class="tl-n">01</span><h3>Envías</h3><p>Completas la ficha de la canción y subes el audio. Te mostramos un código de envío al terminar.</p></li>
+        <li class="tl-item"><span class="tl-n">02</span><h3>Escuchamos</h3><p>Tu demo llega al estudio de Prey Hunter. Escuchamos cada canción completa, sin filtros automáticos.</p></li>
+        <li class="tl-item"><span class="tl-n">03</span><h3>Te contactamos</h3><p>Si encaja con Cartel Music, te escribimos por WhatsApp o correo para hablar de los siguientes pasos.</p></li>
+        <li class="tl-item"><span class="tl-n">04</span><h3>Lanzamos</h3><p>Acordamos por escrito el lanzamiento, los créditos y los porcentajes de cada participante.</p></li>
+      </ol>
+    </section>
+
+    <!-- WHAT WE LOOK FOR -->
+    <section id="buscamos" class="section">
+      <div class="section-head">
+        <p class="kicker">02 · Qué buscamos</p>
+        <h2 class="split">Sonidos con identidad</h2>
+        <p class="sub">Solo recibimos demos de <b>Salsafro, House, Afro House, Tech House, Deep House, Freseo y Guaracha</b>.</p>
+      </div>
+      <div class="marquee" aria-hidden="true">
+        <div class="marquee-track">
+          <span>Salsafro</span><span>House</span><span>Afro House</span><span>Tech House</span><span>Deep House</span><span>Freseo</span><span>Guaracha</span><span>Salsafro</span><span>House</span><span>Afro House</span><span>Tech House</span><span>Deep House</span><span>Freseo</span><span>Guaracha</span>
+        </div>
+      </div>
+      <div class="cards">
+        <article class="card3d"><span class="ico" aria-hidden="true">◉</span><h3>Calidad de audio</h3><p>WAV o MP3 a 320 kbps. Una premezcla limpia vale: no hace falta master final.</p></article>
+        <article class="card3d"><span class="ico" aria-hidden="true">✎</span><h3>Créditos completos</h3><p>Nombre real de cada compositor y artista colaborador. Así se protegen tus regalías.</p></article>
+        <article class="card3d"><span class="ico" aria-hidden="true">⚖</span><h3>Derechos claros</h3><p>Que la canción sea tuya o tengas la autorización de todos los que participan.</p></article>
+        <article class="card3d"><span class="ico" aria-hidden="true">♪</span><h3>Una canción por envío</h3><p>Si tienes varias, envía cada una por separado con su propia ficha.</p></article>
+      </div>
+    </section>
+
+    <!-- FORM WIZARD -->
+    <section id="enviar" class="section send">
+      <div class="section-head">
+        <p class="kicker">03 · Envía tu demo</p>
+        <h2 class="split">Cuatro pasos y listo</h2>
+      </div>
+
+      <div class="wizard">
+        <aside class="steps-rail" aria-label="Pasos">
+          <ol id="rail">
+            <li data-step="0" aria-current="step"><b>1</b><span>La canción</span></li>
+            <li data-step="1"><b>2</b><span>El artista</span></li>
+            <li data-step="2"><b>3</b><span>El audio</span></li>
+            <li data-step="3"><b>4</b><span>Revisar y enviar</span></li>
+          </ol>
+          <div class="rail-progress"><i id="railBar"></i></div>
+          <p class="rail-note">Guardamos tu avance en este navegador mientras completas el formulario.</p>
+        </aside>
+
+        <form id="form" class="panel" novalidate>
+          <!-- STEP 1 -->
+          <fieldset class="step" data-step="0">
+            <legend>La canción</legend>
+            <div class="grid">
+              <label class="f">Nombre de la canción *<input name="cancion" required maxlength="120" autocomplete="off"></label>
+              <label class="f">Estilo de la canción *
+                <select name="estilo" required>
+                  <option value="">Elige un género</option>
+                  <option>Salsafro</option><option>House</option><option>Afro House</option><option>Tech House</option>
+                  <option>Deep House</option><option>Freseo</option><option>Guaracha</option>
+                </select>
+              </label>
+              <div class="f">
+                <label for="fecha">Fecha de lanzamiento *</label>
+                <div class="row">
+                  <input id="fecha" name="fechaLanzamiento" type="date">
+                  <label class="check small"><input type="checkbox" name="sinFecha"><span>Aún sin fecha</span></label>
+                </div>
+              </div>
+              <label class="f">Tipo de canción
+                <select name="tipo">
+                  <option value="Original">Original</option>
+                  <option value="Remix">Remix (con autorización)</option>
+                  <option value="Colaboración">Colaboración</option>
+                  <option value="Versión">Versión / cover</option>
+                </select>
+              </label>
+              <label class="f">Artistas colaboradores<input name="colaboradores" maxlength="300" placeholder="Separados por coma · vacío si no hay"></label>
+              <div class="f">
+                <span class="flabel">¿Ya está publicada?</span>
+                <div class="seg" role="radiogroup" aria-label="¿Ya está publicada?">
+                  <label><input type="radio" name="publicada" value="no" checked><span>Inédita</span></label>
+                  <label><input type="radio" name="publicada" value="si"><span>Ya publicada</span></label>
+                </div>
+              </div>
+              <label class="f wide">Compositor o compositores *<input name="compositores" required maxlength="300" placeholder="Nombre completo de quien escribió la letra y la música"></label>
+              <label class="f">BPM<input name="bpm" inputmode="numeric" maxlength="3" placeholder="Ej.: 124"></label>
+              <label class="f">Tonalidad<input name="tonalidad" maxlength="12" placeholder="Ej.: A menor"></label>
+            </div>
+          </fieldset>
+
+          <!-- STEP 2 -->
+          <fieldset class="step" data-step="1" hidden>
+            <legend>El artista</legend>
+            <div class="grid">
+              <label class="f">Nombre artístico *<input name="artista" required maxlength="80" autocomplete="nickname"></label>
+              <label class="f">Nombre completo *<input name="nombreCompleto" required maxlength="120" autocomplete="name"></label>
+              <label class="f">Teléfono / WhatsApp *<input name="telefono" required maxlength="25" type="tel" inputmode="tel" autocomplete="tel" placeholder="+57 300 000 0000"></label>
+              <label class="f">Correo electrónico *<input name="correo" required maxlength="120" type="email" autocomplete="email" placeholder="tu@correo.com"></label>
+              <label class="f">País / ciudad<input name="pais" maxlength="60" autocomplete="country-name"></label>
+              <label class="f">Redes o enlaces<input name="enlaces" maxlength="300" placeholder="Instagram, Spotify, SoundCloud…"></label>
+              <label class="f wide">Mensaje para el sello<textarea name="mensaje" rows="3" maxlength="1200" placeholder="Cuéntanos de la canción, referencias o lo que buscas"></textarea></label>
+            </div>
+          </fieldset>
+
+          <!-- STEP 3 -->
+          <fieldset class="step" data-step="2" hidden>
+            <legend>El audio</legend>
+            <label class="drop" id="drop">
+              <input id="file" type="file" accept=".mp3,.wav,.aif,.aiff,.flac,.m4a,.aac,.ogg,audio/*">
+              <span class="drop-disc" aria-hidden="true"></span>
+              <span id="dropText"><b>Arrastra tu canción aquí</b> o toca para elegirla</span>
+              <span class="muted">MP3, WAV, AIFF, FLAC, M4A u OGG · máximo 250 MB</span>
+            </label>
+            <div id="player" class="player" hidden>
+              <button id="playBtn" class="play" type="button" aria-label="Reproducir vista previa">▶</button>
+              <div class="wave"><canvas id="wave"></canvas></div>
+              <span id="time" class="time">0:00</span>
+            </div>
+            <p id="audioInfo" class="muted center"></p>
+            <p class="hint">Dale play: el vinilo de arriba se mueve con tu canción.</p>
+          </fieldset>
+
+          <!-- STEP 4 -->
+          <fieldset class="step" data-step="3" hidden>
+            <legend>Revisar y enviar</legend>
+            <dl id="review" class="review"></dl>
+            <div class="legal">
+              <label class="check"><input type="checkbox" name="autorizacion"><span>Confirmo que la canción es original y que tengo los derechos o la autorización de todos los compositores, productores y artistas que participan. *</span></label>
+              <label class="check"><input type="checkbox" name="privacidad"><span>Autorizo a Cartel Music a usar estos datos solo para evaluar el demo y contactarme (Ley 1581 de 2012). Puedo pedir que los borren escribiendo a <a href="mailto:prey-hunter-oficial@hotmail.com">prey-hunter-oficial@hotmail.com</a>. *</span></label>
+            </div>
+            <div id="progress" class="progress" hidden><div id="bar"></div><span id="pct">0%</span></div>
+          </fieldset>
+
+          <input class="hp" name="sitio_web" tabindex="-1" autocomplete="off" aria-hidden="true">
+          <p id="error" class="error" role="alert" hidden></p>
+
+          <div class="nav-btns">
+            <button id="back" class="btn ghost" type="button" hidden>← Atrás</button>
+            <button id="next" class="btn magnetic" type="button">Continuar →</button>
+            <button id="send" class="btn magnetic" type="submit" hidden>Enviar demo</button>
+          </div>
+          <p class="muted center">Enviar un demo no compromete a ninguna de las partes y no cede ningún derecho. No cobramos por escuchar.</p>
+        </form>
+
+        <section id="done" class="panel done" hidden aria-live="polite">
+          <div class="done-ring" aria-hidden="true"><span>✓</span></div>
+          <h3>¡Demo recibido!</h3>
+          <p id="doneText"></p>
+          <p class="muted">Tu código de envío: <code id="doneId"></code></p>
+          <button id="again" class="btn ghost" type="button">Enviar otra canción</button>
+        </section>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section id="faq" class="section">
+      <div class="section-head">
+        <p class="kicker">04 · Preguntas</p>
+        <h2 class="split">Lo que siempre nos preguntan</h2>
+      </div>
+      <div class="faq">
+        <details><summary>¿Qué géneros aceptan?</summary><p>Solo sonidos con identidad: Salsafro, House, Afro House, Tech House, Deep House, Freseo y Guaracha. Otros géneros no se evalúan por ahora.</p></details>
+        <details><summary>¿Cuesta algo enviar un demo?</summary><p>No. Enviar y escuchar tu demo es gratis. Nunca te pediremos dinero por evaluar una canción.</p></details>
+        <details><summary>¿Cuándo me responden?</summary><p>Escuchamos todos los envíos. Si tu canción encaja con el sello te contactamos por WhatsApp o correo. Si no recibes mensaje, puedes enviar nuevas canciones cuando quieras.</p></details>
+        <details><summary>¿Pierdo los derechos de mi canción al enviarla?</summary><p>No. Enviar un demo no cede ningún derecho. Cualquier acuerdo se hace después, por escrito y con tu firma.</p></details>
+        <details><summary>¿Puedo enviar una canción ya publicada?</summary><p>Sí, márcala como «Ya publicada» en el paso 1. Nos ayuda a saber si buscas relanzamiento, remix o distribución.</p></details>
+        <details><summary>¿Qué formato debo usar?</summary><p>WAV (16 o 24 bits) o MP3 a 320 kbps, hasta 250 MB. Una premezcla limpia es suficiente.</p></details>
+        <details><summary>¿Puedo enviar varias canciones?</summary><p>Sí, una por envío. Al terminar pulsa «Enviar otra canción» y tus datos de contacto quedan guardados.</p></details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <img src="https://cartel-music.vercel.app/img/logo-cartel-music.webp" alt="" width="34" height="39">
+    <p>© <span id="y"></span> Cartel Music · Prey Hunter · Salsafro</p>
+    <a href="https://cartel-music.vercel.app" rel="noopener">cartel-music.vercel.app</a>
+  </footer>
+
+  <!-- «Pregúntale al sello»: asistente con la información pública del sello -->
+  <button id="chatBtn" class="chat-btn magnetic" type="button" aria-expanded="false" aria-controls="chat">
+    <img src="https://cartel-music.vercel.app/img/logos/cartel-music-sm.png" alt="" width="26" height="28"><span>Pregúntale al sello</span>
+  </button>
+  <section id="chat" class="chat" role="dialog" aria-label="Asistente de Cartel Music" hidden>
+    <header class="chat-head">
+      <img src="https://cartel-music.vercel.app/img/logos/cartel-music-sm.png" alt="" width="34" height="36">
+      <div><b>Asistente Cartel Music</b><small><span class="live"></span> Responde al instante · 24/7</small></div>
+      <button id="chatClose" type="button" class="chat-x" aria-label="Cerrar">×</button>
+    </header>
+    <div id="chatLog" class="chat-log" aria-live="polite"></div>
+    <div id="chatChips" class="chat-chips">
+      <button type="button">¿Qué géneros aceptan?</button><button type="button">¿Cuánto cuesta enviar un demo?</button>
+      <button type="button">¿Cuándo me responden?</button><button type="button">¿Qué pasa si me firman?</button>
+    </div>
+    <form id="chatForm" class="chat-form">
+      <input id="chatInput" maxlength="600" autocomplete="off" placeholder="Escribe tu pregunta…" aria-label="Tu pregunta">
+      <button type="submit" aria-label="Enviar">➤</button>
+    </form>
+    <p class="chat-note">Respuestas automáticas con la información pública del sello. Para algo puntual: WhatsApp +57 316 313 6529.</p>
+  </section>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

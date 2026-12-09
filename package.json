@@ -1,0 +1,17 @@
+{
+  "name": "cartel-music-demos",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "build": "vite build"
+  },
+  "dependencies": {
+    "ai": "7.0.173",
+    "gsap": "3.15.0",
+    "three": "0.186.0"
+  },
+  "devDependencies": {
+    "vite": "6.4.6"
+  }
+}

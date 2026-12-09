@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Tu espacio de artista · Cartel Music</title>
+  <meta name="theme-color" content="#050605">
+  <link rel="icon" type="image/webp" href="https://cartel-music.vercel.app/img/logos/cartel-music-sm.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+</head>
+<body class="portal">
+  <div class="grain" aria-hidden="true"></div>
+  <header class="nav solid">
+    <a class="brand" href="/" aria-label="Cartel Music"><img src="https://cartel-music.vercel.app/img/logos/cartel-music-sm.png" alt="" width="38" height="44"><span>Cartel Music</span></a>
+    <span class="chip-tag">Espacio de artista</span>
+  </header>
+
+  <main class="portal-main">
+    <section class="portal-hero">
+      <p class="kicker">Artista firmado · Cartel Music</p>
+      <h1 id="hello">Bienvenido a la familia</h1>
+      <p class="lead">Aquí nos envías la información real de tu proyecto para trabajar tu carrera de forma profesional: biografía, fotos de prensa, redes, próximos lanzamientos y objetivos. Puedes volver a este enlace y enviar actualizaciones cuando quieras.</p>
+      <p id="state" class="muted" role="status"></p>
+    </section>
+
+    <form id="pform" class="panel portal-form" novalidate hidden>
+      <fieldset>
+        <legend><span>01</span> Tu perfil</legend>
+        <div class="grid">
+          <label class="f">Nombre artístico<input name="nombreArtistico" maxlength="80"></label>
+          <label class="f">Nombre legal completo<input name="nombreLegal" maxlength="120" autocomplete="name"></label>
+          <label class="f">Ciudad<input name="ciudad" maxlength="80"></label>
+          <label class="f">País<input name="pais" maxlength="60"></label>
+          <div class="f wide"><span class="flabel">Géneros</span>
+            <div class="chips" id="generos"></div>
+          </div>
+          <label class="f wide">Biografía corta (para redes y notas de prensa)<textarea name="bioCorta" maxlength="400" rows="3" placeholder="2 o 3 frases: quién eres, tu sonido y tu logro más fuerte"></textarea></label>
+          <label class="f wide">Biografía completa<textarea name="bioLarga" maxlength="4000" rows="6" placeholder="Tu historia: inicios, lanzamientos, shows, colaboraciones, cifras reales"></textarea></label>
+          <label class="f wide">Influencias y referencias<input name="influencias" maxlength="400" placeholder="Artistas, sellos o sonidos que te inspiran"></label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend><span>02</span> Redes y plataformas</legend>
+        <div class="grid">
+          <label class="f">Instagram<input name="instagram" maxlength="200" placeholder="@usuario o enlace"></label>
+          <label class="f">TikTok<input name="tiktok" maxlength="200" placeholder="@usuario o enlace"></label>
+          <label class="f">Spotify (perfil de artista)<input name="spotify" maxlength="300" placeholder="https://open.spotify.com/artist/…"></label>
+          <label class="f">Apple Music<input name="appleMusic" maxlength="300"></label>
+          <label class="f">YouTube<input name="youtube" maxlength="300"></label>
+          <label class="f">SoundCloud<input name="soundcloud" maxlength="300"></label>
+          <label class="f">Beatport<input name="beatport" maxlength="300"></label>
+          <label class="f">Sitio web o Linktree<input name="web" maxlength="300"></label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend><span>03</span> Fotos y documentos</legend>
+        <label class="drop" id="pdrop">
+          <input id="pfiles" type="file" multiple accept="image/jpeg,image/png,image/webp,application/pdf">
+          <span class="drop-disc" aria-hidden="true"></span>
+          <span><b>Arrastra tus fotos de prensa, rider o press kit</b> o toca para elegirlos</span>
+          <span class="muted">Fotos JPG, PNG o WebP en alta calidad · PDF para rider y press kit · hasta 25 MB cada uno</span>
+        </label>
+        <ul id="flist" class="flist"></ul>
+      </fieldset>
+
+      <fieldset>
+        <legend><span>04</span> Música y carrera</legend>
+        <div class="grid">
+          <label class="f wide">Próximos lanzamientos<textarea name="proximosLanzamientos" maxlength="2000" rows="3" placeholder="Título, fecha tentativa y estado (idea, producción, mezcla, master, listo)"></textarea></label>
+          <label class="f wide">Catálogo publicado<textarea name="catalogo" maxlength="2000" rows="3" placeholder="Enlaces a tus canciones ya publicadas"></textarea></label>
+          <label class="f wide">Shows destacados<textarea name="shows" maxlength="2000" rows="3" placeholder="Evento, ciudad, fecha y asistencia aproximada"></textarea></label>
+          <label class="f wide">Objetivos de los próximos 12 meses<textarea name="objetivos" maxlength="2000" rows="3" placeholder="Qué quieres lograr: lanzamientos, giras, oyentes, mercados"></textarea></label>
+          <label class="f wide">Mercados donde quieres crecer<input name="mercados" maxlength="300" placeholder="Ej.: Colombia, México, España"></label>
+          <div class="f wide"><span class="flabel">¿En qué quieres que te ayudemos primero?</span>
+            <div class="chips" id="ayuda"></div>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend><span>05</span> Contacto y créditos</legend>
+        <div class="grid">
+          <label class="f">Teléfono / WhatsApp<input name="telefono" maxlength="30" type="tel" autocomplete="tel"></label>
+          <label class="f">Correo<input name="correo" maxlength="120" type="email" autocomplete="email"></label>
+          <label class="f">Manager (nombre y contacto)<input name="manager" maxlength="200"></label>
+          <label class="f">Booking (nombre y contacto)<input name="booking" maxlength="200"></label>
+          <label class="f">Nombre legal como compositor<input name="nombreCompositor" maxlength="160"></label>
+          <label class="f">Sociedad de gestión
+            <select name="sociedadGestion"><option value="">Elige una opción</option><option>SAYCO</option><option>ASCAP</option><option>BMI</option><option>SGAE</option><option>SACM</option><option>Otra</option><option>Ninguna todavía</option></select>
+          </label>
+          <label class="f">IPI de compositor (si lo tienes)<input name="ipi" maxlength="20" inputmode="numeric"></label>
+          <label class="f wide">Algo más que debamos saber<textarea name="notas" maxlength="2000" rows="3"></textarea></label>
+        </div>
+        <p class="muted">No envíes contraseñas, datos bancarios ni documentos de identidad por este formulario.</p>
+      </fieldset>
+
+      <div class="legal">
+        <label class="check"><input type="checkbox" name="autorizaImagen"><span>Autorizo a Cartel Music a usar esta información y estas fotos para promocionar mi carrera y mis lanzamientos con el sello (Ley 1581 de 2012). *</span></label>
+      </div>
+      <div id="pprogress" class="progress" hidden><div id="pbar"></div><span id="ppct">0%</span></div>
+      <p id="perror" class="error" role="alert" hidden></p>
+      <div class="nav-btns"><button id="psend" class="btn" type="submit">Enviar mi información</button></div>
+    </form>
+
+    <section id="pdone" class="panel done" hidden aria-live="polite">
+      <div class="done-ring" aria-hidden="true"><span>✓</span></div>
+      <h3>¡Información recibida!</h3>
+      <p>Ya llegó al estudio de Cartel Music. Puedes volver a este enlace y enviar actualizaciones cuando quieras.</p>
+      <button id="pagain" class="btn ghost" type="button">Enviar una actualización</button>
+    </section>
+  </main>
+  <script type="module" src="/src/artista.js"></script>
+</body>
+</html>

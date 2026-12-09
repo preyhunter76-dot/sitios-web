@@ -1,0 +1,25 @@
+/* Portal of a signed artist: reuses the demos page design tokens (style.css). */
+.portal .nav { position: sticky; }
+.chip-tag { margin-left: auto; font: 500 11px/1 "IBM Plex Mono", monospace; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); padding: 8px 12px; border-radius: 999px; box-shadow: inset 0 0 0 1px rgba(245, 197, 66, .3); }
+.portal-main { max-width: 980px; margin: 0 auto; padding: 50px 16px 90px; display: grid; gap: 28px; }
+.portal-hero h1 { font-size: clamp(44px, 7vw, 84px); }
+.portal-form fieldset { border: 0; padding: 0; margin: 0 0 30px; min-width: 0; }
+.portal-form legend { display: flex; align-items: center; gap: 10px; padding: 0; margin-bottom: 16px; font: 28px/1 Anton, sans-serif; text-transform: uppercase; }
+.portal-form legend span { font: 500 12px/1 "IBM Plex Mono", monospace; color: #031207; background: var(--green); padding: 5px 7px; border-radius: 6px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips label { position: relative; cursor: pointer; }
+.chips input { position: absolute; opacity: 0; pointer-events: none; }
+.chips span { display: block; padding: 8px 13px; border-radius: 999px; font-size: 13px; font-weight: 500; color: var(--soft); background: rgba(4, 6, 5, .8); box-shadow: inset 0 0 0 1px var(--line-2); transition: background .25s, color .25s; }
+.chips input:checked + span { background: var(--green); color: #031207; box-shadow: none; font-weight: 700; }
+.chips input:focus-visible + span { outline: 2px solid var(--green); outline-offset: 2px; }
+.flist { list-style: none; margin: 14px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.flist li { display: grid; grid-template-columns: 56px 1fr auto; gap: 10px; align-items: center; padding: 8px; border-radius: 14px; background: rgba(4, 6, 5, .8); box-shadow: inset 0 0 0 1px var(--line-2); }
+.flist img, .flist .doc { width: 56px; height: 56px; border-radius: 10px; object-fit: cover; }
+.flist .doc { display: grid; place-items: center; font: 600 12px "IBM Plex Mono", monospace; color: #031207; background: var(--gold); }
+.flist b { display: block; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.flist small { color: var(--muted); font-size: 11.5px; }
+.flist button { width: 30px; height: 30px; border: 0; border-radius: 50%; background: rgba(255,255,255,.06); color: var(--text); cursor: pointer; font-size: 18px; }
+.portal .legal { margin-bottom: 6px; }
+#pbar { position: absolute; inset: 0 auto 0 0; width: 0; background: linear-gradient(90deg, var(--green-d), var(--green)); box-shadow: 0 0 30px var(--green); transition: width .25s; }
+#ppct { position: relative; display: grid; place-items: center; height: 100%; font: 600 13px/1 "IBM Plex Mono", monospace; color: #fff; mix-blend-mode: difference; }
+.portal .progress { margin: 0 0 14px; }
