@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cartel Music Publishing · Editorial musical independiente</title>
+<meta name="description" content="Editorial de Cartel Music Group, con Salsafro Publishing y Prey Hunter Publishing: administración de obras, registro de derechos, recaudo y sync.">
+<meta name="theme-color" content="#060706">
+<link rel="canonical" href="https://cartel-music-publishing.vercel.app/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Cartel Music Publishing">
+<meta property="og:title" content="Cartel Music Publishing · Editorial musical independiente">
+<meta property="og:description" content="Editorial de Cartel Music Group, con Salsafro Publishing y Prey Hunter Publishing: administración de obras, registro de derechos, recaudo y sync.">
+<meta property="og:image" content="https://cartel-music.vercel.app/img/og-cartel.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="https://cartel-music.vercel.app/img/logos/cartel-music-sm.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@600;700;800;900&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }</script>
+<meta property="og:url" content="https://cartel-music-publishing.vercel.app/">
+<meta name="twitter:title" content="Cartel Music Publishing · Editorial musical independiente">
+<meta name="twitter:description" content="Editorial de Cartel Music Group, con Salsafro Publishing y Prey Hunter Publishing: administración de obras, registro de derechos, recaudo y sync.">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "name": "Cartel Music Publishing",
+      "url": "https://cartel-music-publishing.vercel.app/",
+      "parentOrganization": {
+        "@id": "https://cartel-music.vercel.app/#sello",
+        "@type": "Organization",
+        "name": "Cartel Music"
+      }
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#contenido">Saltar al contenido</a>
+<div class="progress" aria-hidden="true"><i id="bar"></i></div>
+
+<header class="nav" id="nav">
+  <a class="brand" href="#inicio" aria-label="Cartel Music Publishing">
+    <img src="https://cartel-music.vercel.app/img/logos/cartel-music-sm.png" width="40" height="46" alt="">
+    <span><b>Cartel Music</b><small>Publishing</small></span>
+  </a>
+  <nav class="links" id="links" aria-label="Secciones">
+    <a href="#servicios">Servicios</a><a href="#musica">Música</a><a href="#roster">Roster</a><a href="#editoriales">Editoriales</a><a href="#noticias">Noticias</a><a href="#contacto">Contacto</a>
+  </nav>
+  <a class="nav-cta" href="#contacto">Registra tu catálogo</a>
+  <button class="burger" id="burger" type="button" aria-label="Abrir menú" aria-expanded="false" aria-controls="links"><span></span><span></span></button>
+</header>
+
+<main id="contenido">
+  <!-- PORTADA: globo 3D de la red de derechos + títulos que rotan como en las editoriales grandes -->
+  <section class="hero" id="inicio" aria-labelledby="heroTitle">
+    <canvas class="globe" id="globe" aria-hidden="true"></canvas>
+    <div class="hero-shade" aria-hidden="true"></div>
+    <div class="hero-copy">
+      <p class="kick"><span class="dot"></span> Parte de Cartel Music Group · Cali, Colombia</p>
+      <h1 id="heroTitle" class="slides" aria-live="polite">
+        <span class="slide on">Cartel Music<em>Publishing</em></span>
+        <span class="slide">Salsafro<em>Publishing</em></span>
+        <span class="slide">Prey Hunter<em>Publishing</em></span>
+      </h1>
+      <p class="lead">Editorial musical independiente. Cuidamos las obras y a quienes las escriben: registro de derechos, administración, recaudo de regalías de autor y sync.</p>
+      <div class="cta">
+        <a class="btn" href="#contacto">Registra tu catálogo</a>
+        <a class="btn ghost" href="#servicios">Qué hacemos</a>
+      </div>
+      <ul class="facts" aria-label="Datos">
+        <li><b>Dic 2026</b><span>inicio de operaciones</span></li>
+        <li><b>3</b><span>editoriales del grupo</span></li>
+        <li><b>140+</b><span>créditos de Prey Hunter como compositor</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- SERVICIOS -->
+  <section class="sec" id="servicios">
+    <div class="head"><p class="k">01 · Servicios</p><h2 class="split">Tu música trabaja<br>aunque no estés.</h2>
+      <p class="sub">Una obra musical genera derechos de autor cada vez que suena: en plataformas, radio, eventos, video o una película. Nosotros nos aseguramos de que esos derechos se registren y se cobren.</p></div>
+    <div class="cards" id="services"></div>
+  </section>
+
+  <!-- CÓMO FUNCIONA -->
+  <section class="sec dark" id="proceso">
+    <div class="head"><p class="k">02 · Cómo funciona</p><h2 class="split">Del estudio<br>a tu regalía.</h2></div>
+    <ol class="steps" id="steps"></ol>
+  </section>
+
+  <!-- MÚSICA -->
+  <section class="sec" id="musica">
+    <div class="head row"><div><p class="k">03 · Música</p><h2 class="split">Obras del grupo.</h2></div>
+      <a class="more" href="https://cartel-music.vercel.app/#lanzamientos" target="_blank" rel="noopener">Ver todo el catálogo ↗</a></div>
+    <div class="releases" id="releases"></div>
+  </section>
+
+  <!-- ROSTER -->
+  <section class="sec dark" id="roster">
+    <div class="head row"><div><p class="k">04 · Roster</p><h2 class="split">Compositores.</h2></div>
+      <p class="sub">El roster crece con cada catálogo que firmamos. Si escribes o produces, aquí está tu lugar.</p></div>
+    <div class="roster" id="rosterGrid"></div>
+  </section>
+
+  <!-- EDITORIALES -->
+  <section class="sec" id="editoriales">
+    <div class="head"><p class="k">05 · Editoriales</p><h2 class="split">Tres casas,<br>un mismo cuidado.</h2></div>
+    <div class="houses" id="houses"></div>
+  </section>
+
+  <!-- NOTICIAS -->
+  <section class="sec dark" id="noticias">
+    <div class="head row"><div><p class="k">06 · Noticias</p><h2 class="split">Novedades.</h2></div></div>
+    <div class="news" id="news"></div>
+  </section>
+
+  <!-- CONTACTO -->
+  <section class="sec contact" id="contacto">
+    <div class="contact-box">
+      <div>
+        <p class="k">07 · Contacto</p>
+        <h2 class="split">Hablemos de<br>tu catálogo.</h2>
+        <p class="sub">Compositores, productores, sellos y supervisores musicales: cuéntanos qué necesitas. Para enviar una canción nueva al sello usa el portal de demos.</p>
+      </div>
+      <div class="contact-actions" id="contactActions"></div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="f-top">
+    <a class="brand" href="#inicio"><img src="https://cartel-music.vercel.app/img/logos/cartel-music-sm.png" width="40" height="46" alt=""><span><b>Cartel Music</b><small>Publishing</small></span></a>
+    <p>Parte de Cartel Music Group · Salsafro Publishing · Prey Hunter Publishing</p>
+  </div>
+  <div class="f-cols">
+    <div><p>Editorial</p><a href="#servicios">Servicios</a><a href="#musica">Música</a><a href="#roster">Roster</a><a href="#noticias">Noticias</a></div>
+    <div><p>Grupo</p><a href="https://cartel-music.vercel.app" target="_blank" rel="noopener">Cartel Music</a><a href="https://cartel-music-demos.vercel.app" target="_blank" rel="noopener">Portal de demos</a><a href="https://salsafro.vercel.app" target="_blank" rel="noopener">Salsafro</a><a href="https://prey-hunter.vercel.app" target="_blank" rel="noopener">Prey Hunter</a></div>
+    <div><p>Legal</p><a href="https://diego-gasca.vercel.app/privacidad.html" target="_blank" rel="noopener">Política de privacidad</a></div>
+    <div><p>Contacto</p><a href="mailto:prey-hunter-oficial@hotmail.com">prey-hunter-oficial@hotmail.com</a><a href="https://wa.me/573163136529" target="_blank" rel="noopener">WhatsApp</a></div>
+  </div>
+  <p class="f-bottom">© <span id="year"></span> Cartel Music Publishing · Diego Alexander Gasca Martínez</p>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
