@@ -465,13 +465,26 @@ async function createOrder(methodId) {
 const dlBase = (() => {
   const fixed = (window.PHD_FULL || "").replace(/\/+$/, ""), link = window.PHD_ENLACE || "";
   let found = { at: 0, url: "" };
+  const okUrl = (url) => (/^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(url) ? url : "");
+  // raw.githubusercontent.com guarda cada archivo unos 5 minutos; la API de GitHub no, así que sirve cuando el PC acaba de abrir una dirección nueva.
+  const viaApi = async () => {
+    const m = /^https:\/\/raw\.githubusercontent\.com\/([^/]+)\/([^/]+)\/(.+)\/([^/?]+)$/.exec(link);
+    if (!m) return "";
+    const r = await fetch(`https://api.github.com/repos/${m[1]}/${m[2]}/contents/${m[4]}?ref=${encodeURIComponent(m[3])}&t=${Date.now()}`, { cache: "no-store", signal: AbortSignal.timeout(8000) });
+    return okUrl(JSON.parse(atob((await r.json()).content.replace(/\s/g, ""))).url);
+  };
   return async (force = false) => {
     if (fixed || !link) return fixed;
     if (force || Date.now() - found.at > 60_000) {
-      try {
-        const { url } = await (await fetch(`${link}${link.includes("?") ? "&" : "?"}t=${Date.now()}`, { cache: "no-store", signal: AbortSignal.timeout(8000) })).json();
-        found = { at: Date.now(), url: /^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(url) ? url : "" };
-      } catch { found = { at: 0, url: "" }; }
+      let url = "";
+      if (force) url = await viaApi().catch(() => "");
+      if (!url) {
+        try {
+          const j = await (await fetch(`${link}${link.includes("?") ? "&" : "?"}t=${Date.now()}`, { cache: "no-store", signal: AbortSignal.timeout(8000) })).json();
+          url = okUrl(j.url);
+        } catch { url = ""; }
+      }
+      found = { at: url ? Date.now() : 0, url };
     }
     return found.url;
   };
