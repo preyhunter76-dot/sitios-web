@@ -465,9 +465,9 @@ async function createOrder(methodId) {
 const dlBase = (() => {
   const fixed = (window.PHD_FULL || "").replace(/\/+$/, ""), link = window.PHD_ENLACE || "";
   let found = { at: 0, url: "" };
-  return async () => {
+  return async (force = false) => {
     if (fixed || !link) return fixed;
-    if (Date.now() - found.at > 60_000) {
+    if (force || Date.now() - found.at > 60_000) {
       try {
         const { url } = await (await fetch(`${link}${link.includes("?") ? "&" : "?"}t=${Date.now()}`, { cache: "no-store", signal: AbortSignal.timeout(8000) })).json();
         found = { at: Date.now(), url: /^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(url) ? url : "" };
@@ -477,14 +477,24 @@ const dlBase = (() => {
   };
 })();
 async function downloadOne(path) {
-  const base = await dlBase();
-  if (!base) throw new Error("Mi PC está apagado ahora mismo. Tu compra está guardada: vuelve en unos minutos o escríbeme por WhatsApp.");
-  const a = document.createElement("a");
-  a.href = `${base}${path}`;
-  a.rel = "noopener";
-  document.body.append(a);
-  a.click();
-  a.remove();
+  const down = new Error("Ahora mismo no puedo entregarte el archivo (mi PC está reconectando). Tu compra está guardada: vuelve a intentar en 1–2 minutos o escríbeme por WhatsApp.");
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const base = await dlBase(attempt > 0);
+    if (!base) { if (attempt) throw down; continue; }
+    // Se comprueba que el enlace responde antes de salir de la tienda (un enlace caído mostraría una página de error del navegador).
+    const r = await fetch(`${base}${path}`, { method: "HEAD", cache: "no-store", signal: AbortSignal.timeout(12_000) }).catch(() => null);
+    if (!r) continue;
+    if (r.status === 404) throw new Error("Este enlace de descarga ya no es válido. Abre tu pedido de nuevo o escríbeme por WhatsApp.");
+    if (!r.ok) continue;
+    const a = document.createElement("a");
+    a.href = `${base}${path}`;
+    a.rel = "noopener";
+    document.body.append(a);
+    a.click();
+    a.remove();
+    return;
+  }
+  throw down;
 }
 function orderCard(o, full = true) {
   const open = ["nuevo", "esperando_pago"].includes(o.status), reported = o.status === "pago_reportado", done = ["pagado", "entregado"].includes(o.status);
