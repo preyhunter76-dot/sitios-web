@@ -5,14 +5,14 @@ import "./style.css";
 const MAX = 250 * 1024 * 1024;
 const TYPES = { mp3: "audio/mpeg", wav: "audio/wav", aif: "audio/aiff", aiff: "audio/aiff", flac: "audio/flac", m4a: "audio/mp4", aac: "audio/aac", ogg: "audio/ogg" };
 const DRAFT_KEY = "cm-demo-borrador";
-const DRAFT_FIELDS = ["cancion", "estilo", "fechaLanzamiento", "tipo", "colaboradores", "compositores", "bpm", "tonalidad", "artista", "nombreCompleto", "telefono", "correo", "pais", "enlaces", "mensaje"];
+const DRAFT_FIELDS = ["cancion", "estilo", "fechaLanzamiento", "tipo", "colaboradores", "compositores", "bpm", "tonalidad", "voz", "explicito", "idioma", "ia", "productores", "musicos", "isrc", "letra", "artista", "nombreCompleto", "telefono", "correo", "pais", "enlaces", "mensaje"];
 
 const $ = (id) => document.getElementById(id);
 const form = $("form"), fileInput = $("file"), drop = $("drop"), errorBox = $("error");
 const steps = [...form.querySelectorAll(".step")];
 const preview = new Audio();
 preview.preload = "auto";
-let file = null, step = 0, scene = null, audioLinked = false, peaks = null;
+let cover = null, mark = null, file = null, step = 0, scene = null, audioLinked = false, peaks = null;
 
 $("y").textContent = String(new Date().getFullYear());
 
@@ -65,6 +65,7 @@ function setFile(f) {
   if (!TYPES[ext]) return showError("Formato no permitido. Usa MP3, WAV, AIFF, FLAC, M4A u OGG.");
   if (f.size > MAX) return showError(`El archivo pesa ${fmtSize(f.size)}. El máximo es 250 MB; exporta en MP3 320 o WAV 16-bit.`);
   file = f;
+  setMark(null);
   showError("");
   drop.classList.add("has-file");
   const t = $("dropText");
@@ -126,11 +127,38 @@ fileInput.addEventListener("change", () => setFile(fileInput.files?.[0]));
 ["dragleave", "drop"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
 drop.addEventListener("drop", (e) => setFile(e.dataTransfer?.files?.[0]));
 
+// ── Best 30 seconds and optional cover art ──
+function setMark(seconds) {
+  mark = seconds;
+  $("markBtn").textContent = seconds === null ? "Dale play y pulsa aquí donde empieza" : `Empieza en ${fmtTime(seconds)} · pulsa para cambiarlo`;
+}
+$("markBtn").addEventListener("click", () => {
+  if (!file) return showError("Primero sube el audio.");
+  setMark(Math.floor(preview.currentTime));
+});
+function clearCover(msg = "") { cover = null; $("cover").value = ""; $("coverInfo").textContent = msg; }
+$("cover").addEventListener("change", async () => {
+  const f = $("cover").files?.[0];
+  if (!f) return clearCover();
+  cover = null;
+  if (!["image/jpeg", "image/png"].includes(f.type)) return clearCover("Solo JPG o PNG.");
+  if (f.size > 25 * 1024 * 1024) return clearCover("La carátula no puede pesar más de 25 MB.");
+  try {
+    const img = await createImageBitmap(f);
+    if (img.width !== img.height || img.width < 3000) return clearCover(`Tu imagen es de ${img.width}×${img.height}. Debe ser cuadrada de 3000×3000 o más.`);
+    cover = f;
+    $("coverInfo").textContent = `Lista: ${img.width}×${img.height}`;
+  } catch {
+    clearCover("No pudimos leer esa imagen.");
+  }
+});
+
 // ── Validation per step ──
 function collect() {
   return {
     cancion: v("cancion"), estilo: v("estilo"), fechaLanzamiento: v("fechaLanzamiento"), sinFecha: sinFecha.checked, tipo: v("tipo"),
     publicada: form.elements.publicada.value === "si", colaboradores: v("colaboradores"), compositores: v("compositores"),
+    voz: v("voz"), explicito: v("explicito"), idioma: v("idioma"), ia: v("ia"), productores: v("productores"), musicos: v("musicos"), isrc: v("isrc"), letra: v("letra"), previewSegundo: mark,
     bpm: v("bpm"), tonalidad: v("tonalidad"), artista: v("artista"), nombreCompleto: v("nombreCompleto"), telefono: v("telefono"),
     correo: v("correo"), pais: v("pais"), enlaces: v("enlaces"), mensaje: v("mensaje"),
     autorizacion: form.elements.autorizacion.checked, privacidad: form.elements.privacidad.checked, sitio_web: v("sitio_web"),
@@ -140,6 +168,7 @@ function checkStep(i, d) {
   if (i === 0) {
     for (const [k, label] of [["cancion", "el nombre de la canción"], ["estilo", "el estilo de la canción"], ["compositores", "el compositor"]]) if (!d[k]) return [`Falta ${label}.`, k];
     if (!d.sinFecha && !d.fechaLanzamiento) return ["Elige la fecha de lanzamiento o marca «Aún sin fecha».", "fechaLanzamiento"];
+    for (const [k, label] of [["voz", "si la canción tiene voz"], ["explicito", "si la letra es explícita"], ["ia", "si se usó inteligencia artificial"]]) if (!d[k]) return [`Indica ${label}.`, k];
     if (d.bpm && !/^\d{2,3}$/.test(d.bpm)) return ["El BPM debe ser un número (por ejemplo 124).", "bpm"];
   }
   if (i === 1) {
@@ -174,6 +203,8 @@ function renderReview(d) {
     ["Estado", d.publicada ? "Ya publicada" : "Inédita"], ["Colaboradores", d.colaboradores || "Ninguno"], ["Compositor(es)", d.compositores],
     ["BPM / tonalidad", [d.bpm, d.tonalidad].filter(Boolean).join(" · ") || "—"], ["Artista", d.artista], ["Nombre completo", d.nombreCompleto],
     ["Teléfono", d.telefono], ["Correo", d.correo], ["País / ciudad", d.pais || "—"], ["Audio", file ? `${file.name} · ${fmtSize(file.size)}` : "—"],
+    ["Tiene voz", d.voz === "si" ? "Sí" : "No"], ["Explícita", d.explicito === "si" ? "Sí" : "No"], ["Uso de IA", d.ia === "AI-Assisted" ? "Con ayuda de IA" : "Sin IA"],
+    ["Mejor parte", mark === null ? "La elige el sello" : `Desde ${fmtTime(mark)}`], ["Carátula", cover ? cover.name : "Sin carátula"],
   ];
   const dl = $("review");
   dl.textContent = "";
@@ -230,11 +261,12 @@ form.addEventListener("submit", async (e) => {
   setBusy(true, 0);
   try {
     const subida = await subirArchivo(file, {}, (loaded) => setBusy(true, Math.min(99, (loaded / file.size) * 100)));
+    const art = cover ? await subirArchivo(cover, { portada: true, contentType: cover.type }) : null;
     setBusy(true, 100);
     const r = await fetch("/api/enviar", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...d, audio: { id: subida.id, partes: subida.partes, nombreArchivo: file.name } }),
+      body: JSON.stringify({ ...d, ...(art ? { portada: { path: art.path } } : {}), audio: { id: subida.id, partes: subida.partes, nombreArchivo: file.name } }),
     });
     const res = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(res.error || "No pudimos registrar el envío.");
@@ -263,6 +295,7 @@ $("again").addEventListener("click", () => {
   form.elements.publicada.value = "no";
   fecha.disabled = false;
   file = null; fileInput.value = ""; peaks = null;
+  setMark(null); clearCover();
   preview.pause(); preview.removeAttribute("src");
   drop.classList.remove("has-file");
   $("dropText").innerHTML = "<b>Arrastra tu canción aquí</b> o toca para elegirla";

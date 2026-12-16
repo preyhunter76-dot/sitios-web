@@ -159,6 +159,32 @@
               <label class="f wide">Compositor o compositores *<input name="compositores" required maxlength="300" placeholder="Nombre completo de quien escribió la letra y la música"></label>
               <label class="f">BPM<input name="bpm" inputmode="numeric" maxlength="3" placeholder="Ej.: 124"></label>
               <label class="f">Tonalidad<input name="tonalidad" maxlength="12" placeholder="Ej.: A menor"></label>
+              <label class="f">¿La canción tiene voz? *
+                <select name="voz">
+                  <option value="">Elige</option>
+                  <option value="si">Sí</option><option value="no">No</option>
+                </select>
+              </label>
+              <label class="f">¿La letra es explícita? *
+                <select name="explicito">
+                  <option value="">Elige</option>
+                  <option value="si">Sí</option><option value="no">No</option>
+                </select>
+              </label>
+              <label class="f">Idioma de la voz
+                <select name="idioma">
+                  <option value="Spanish or Castilian">Español</option><option value="English">Inglés</option><option value="Portuguese">Portugués</option><option value="">Instrumental u otro</option>
+                </select>
+              </label>
+              <label class="f">¿Se usó inteligencia artificial? *
+                <select name="ia">
+                  <option value="">Elige</option>
+                  <option value="Human Created, No AI">No, todo es hecho por personas</option><option value="AI-Assisted">Sí, con ayuda de IA</option>
+                </select>
+              </label>
+              <label class="f">Productor(es)<input name="productores" maxlength="300" placeholder="Quién produjo la canción"></label>
+              <label class="f">Músicos e instrumentos<input name="musicos" maxlength="300" placeholder="Nombre - instrumento"></label>
+              <label class="f wide">ISRC (solo si ya tiene uno)<input name="isrc" maxlength="20" autocomplete="off"></label>
             </div>
           </fieldset>
 
@@ -191,7 +217,18 @@
               <span id="time" class="time">0:00</span>
             </div>
             <p id="audioInfo" class="muted center"></p>
-            <p class="hint">Dale play: el vinilo de arriba se mueve con tu canción.</p>
+            <p class="hint">Dale play: el vinilo de arriba se mueve con tu canción. Para lanzarla necesitaremos el WAV.</p>
+            <div class="grid extra">
+              <div class="f wide">
+                <span class="flabel">La mejor parte de tu canción (30 segundos)</span>
+                <button id="markBtn" class="btn ghost" type="button">Dale play y pulsa aquí donde empieza</button>
+              </div>
+              <label class="f wide">Carátula (opcional) · JPG o PNG cuadrada de 3000×3000, sin logos ni fechas
+                <input id="cover" type="file" accept="image/jpeg,image/png">
+                <span id="coverInfo" class="muted"></span>
+              </label>
+              <label class="f wide">Letra (opcional)<textarea name="letra" rows="4" maxlength="5000"></textarea></label>
+            </div>
           </fieldset>
 
           <!-- STEP 4 -->

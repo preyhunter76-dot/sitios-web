@@ -271,3 +271,6 @@ code { font: 600 15px "IBM Plex Mono", monospace; color: var(--gold); background
   *, *::before, *::after { animation: none !important; transition: none !important; }
   html { scroll-behavior: auto; }
 }
+
+/* Datos extra del paso de audio */
+.grid.extra { margin-top: 22px; }
