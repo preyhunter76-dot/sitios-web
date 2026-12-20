@@ -1,4 +1,0 @@
-User-agent: *
-Allow: /
-
-Sitemap: https://cartel-music.vercel.app/sitemap.xml
