@@ -37,9 +37,9 @@ window.PH = {
   // [valor, etiqueta, fuente]
   stats: [
     ["619.800", "Oyentes mensuales en Spotify", "Spotify · dic 2026"],
-    ["67,5 M", "Reproducciones verificadas", "MUSO.AI · todas las plataformas"],
+    ["69,2 M", "Reproducciones verificadas", "MUSO.AI · todas las plataformas"],
     ["Top 2%", "Ranking global de artistas", "Posición 98.292"],
-    ["301.197", "Shazams", "Histórico"],
+    ["305.919", "Shazams", "Histórico"],
   ],
 
   // Lo más escuchado (mismas cifras que el sitio de Diego Gasca). [cifra, unidad, canción, detalle, carátula]
