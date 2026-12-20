@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://prey-hunter.vercel.app/sitemap.xml
