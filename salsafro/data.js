@@ -62,7 +62,7 @@ window.PH = {
 
   // Logros: canciones del catálogo Salsafro con cifras verificadas (Cerebro, módulos 06 y 16). [cifra, unidad, canción, detalle, carátula]
   top: [
-    ["+3 M", "reproducciones", "Vacaciones Con Pablo", "Prey Hunter · 2025", "vacaciones-con-pablo"],
+    ["+3,8 M", "reproducciones", "Vacaciones Con Pablo", "Prey Hunter · 2025", "vacaciones-con-pablo"],
     ["+717 mil", "reproducciones", "Hey Mambo", "Prey Hunter feat. Cartel Music · 2024", "hey-mambo"],
     ["154 mil", "reproducciones", "SALSAFRO 2.0", "Set insignia del género", "salsafro-2-0"],
   ],

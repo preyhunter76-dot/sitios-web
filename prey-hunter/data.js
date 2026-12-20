@@ -36,8 +36,8 @@ window.PH = {
 
   // [valor, etiqueta, fuente]
   stats: [
-    ["478.300", "Oyentes mensuales en Spotify", "Chartmasters · nov 2026"],
-    ["66,1 M", "Reproducciones verificadas", "MUSO.AI · todas las plataformas"],
+    ["619.800", "Oyentes mensuales en Spotify", "Spotify · dic 2026"],
+    ["67,5 M", "Reproducciones verificadas", "MUSO.AI · todas las plataformas"],
     ["Top 2%", "Ranking global de artistas", "Posición 98.292"],
     ["301.197", "Shazams", "Histórico"],
   ],
@@ -45,7 +45,7 @@ window.PH = {
   // Lo más escuchado (mismas cifras que el sitio de Diego Gasca). [cifra, unidad, canción, detalle, carátula]
   top: [
     ["+20 M", "reproducciones en Spotify", "I Like It", "Felipe Vasquez Dj, Prey Hunter, Disoft · 2022", "i-like-it"],
-    ["+3,6 M", "reproducciones", "Vacaciones Con Pablo", "Prey Hunter · 2025", "vacaciones-con-pablo"],
+    ["+3,8 M", "reproducciones", "Vacaciones Con Pablo", "Prey Hunter · 2025", "vacaciones-con-pablo"],
     ["+2,3 M", "reproducciones", "Antava", "Disoft feat. Prey Hunter · 2023", "antava"],
     ["+2,2 M", "reproducciones", "Karely", "Cartel Music · 2023", "karely"],
     ["+1,2 M", "reproducciones", "Lele", "Felipe Vasquez Dj feat. Disoft, Prey Hunter · 2023", "lele"],

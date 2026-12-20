@@ -81,7 +81,7 @@
     "Distribución propia por ONErpm y DistroKid": "Self-run distribution through ONErpm and DistroKid", "Catálogo con metadatos y códigos ISRC completos": "Catalog with complete metadata and ISRC codes",
     "Seis colaboradores acreditados, de Cali hacia Europa": "Six credited collaborators, from Cali to Europe", "Ver el sitio oficial ↗": "Visit the official site ↗",
     "Su proyecto artístico: una marca construida lanzamiento a lanzamiento desde 2014.": "His artist project: a brand built release by release since 2014.",
-    "+478 mil": "478K+", "oyentes mensuales en Spotify": "monthly listeners on Spotify", "ranking global de artistas": "global artist ranking", "créditos de compositor": "songwriting credits",
+    "+619 mil": "619K+", "oyentes mensuales en Spotify": "monthly listeners on Spotify", "ranking global de artistas": "global artist ranking", "créditos de compositor": "songwriting credits",
     "35 lanzamientos verificados entre 2021 y 2026": "35 verified releases between 2021 and 2026", "Perfiles en Apple Music, Deezer, Spotify, Bandcamp y SoundCloud": "Profiles on Apple Music, Deezer, Spotify, Bandcamp and SoundCloud",
     "Género propio: Salsafro": "His own genre: Salsafro", "Lo que dicen.": "What people say.", "Comentarios reales del público en YouTube.": "Real comments from the audience on YouTube.",
     "Ver en YouTube": "See on YouTube", "Escucha mi música": "Listen to my music", "Abrir en Spotify ↗": "Open in Spotify ↗", "Logros de mis canciones": "My songs' milestones",

@@ -18,7 +18,7 @@ window.PH = {
 
   // Obras del sello en el top (fuente ONErpm y DistroKid, Cerebro módulo 06). [cifra, unidad, canción, detalle, carátula]
   top: [
-    ["+3,6 M", "reproducciones", "Vacaciones Con Pablo", "Prey Hunter · 2025", "vacaciones-con-pablo"],
+    ["+3,8 M", "reproducciones", "Vacaciones Con Pablo", "Prey Hunter · 2025", "vacaciones-con-pablo"],
     ["+2,3 M", "reproducciones", "Antava", "Disoft feat. Prey Hunter · 2023", "antava"],
     ["+2,2 M", "reproducciones", "Karely", "Cartel Music · 2023", "karely"],
     ["+1,2 M", "reproducciones", "Lele", "Felipe Vasquez Dj feat. Disoft, Prey Hunter · 2023", "lele"],

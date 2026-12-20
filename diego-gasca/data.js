@@ -18,7 +18,7 @@ window.DG = {
       items: ["Distribución propia por ONErpm y DistroKid", "Catálogo con metadatos y códigos ISRC completos", "Seis colaboradores acreditados, de Cali hacia Europa"] },
     { name: "Prey Hunter", tag: "Crecimiento", href: "https://prey-hunter.vercel.app", color: "#FF2D87",
       lead: "Su proyecto artístico: una marca construida lanzamiento a lanzamiento desde 2014.",
-      kpis: [["+478 mil", "oyentes mensuales en Spotify"], ["Top 2 %", "ranking global de artistas"], ["168", "créditos de compositor"]],
+      kpis: [["+619 mil", "oyentes mensuales en Spotify"], ["Top 2 %", "ranking global de artistas"], ["168", "créditos de compositor"]],
       items: ["35 lanzamientos verificados entre 2021 y 2026", "Perfiles en Apple Music, Deezer, Spotify, Bandcamp y SoundCloud", "Género propio: Salsafro"] },
     { name: "Salsafro", tag: "Marca y género propio", href: "https://salsafro.vercel.app", color: "#FF6D29",
       lead: "El género que Diego creó en Cali: Afro House con ritmos afrocolombianos, salsa y percusión del Pacífico.",
@@ -95,7 +95,7 @@ window.DG = {
   // Logros de canciones (Cerebro: módulo 16 Logros y módulo 06 Catálogo). [cifra, unidad, canción, detalle, carátula]
   hits: [
     ["+20 M", "reproducciones en Spotify", "I Like It", "Felipe Vasquez Dj, Prey Hunter, Disoft · 2022", "i-like-it"],
-    ["+3,6 M", "reproducciones", "Vacaciones Con Pablo", "Prey Hunter · 2025", "vacaciones-con-pablo"],
+    ["+3,8 M", "reproducciones", "Vacaciones Con Pablo", "Prey Hunter · 2025", "vacaciones-con-pablo"],
     ["+2,3 M", "reproducciones", "Antava", "Disoft feat. Prey Hunter · 2023", "antava"],
     ["+2,2 M", "reproducciones", "Karely", "Cartel Music · 2023", "karely"],
     ["+1,2 M", "reproducciones", "Lele", "Felipe Vasquez Dj feat. Disoft, Prey Hunter · 2023", "lele"],

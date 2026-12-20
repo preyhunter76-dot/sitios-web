@@ -31,7 +31,7 @@ window.CM2 = {
     { f: "Dic 2026", cat: "Publishing", t: "Nace Cartel Music Publishing", d: "La editorial del grupo, junto a Salsafro Publishing y Prey Hunter Publishing, para cuidar las obras y a los compositores del catálogo.", img: "img/frog-firma-640.webp", href: "https://cartel-music-publishing.vercel.app" },
     { f: "2026", cat: "Lanzamiento", t: "Golden Boy: 17 temas de Prey Hunter", d: "El nuevo álbum ya está en todas las plataformas.", img: "img/covers/golden-boy.webp", href: "https://open.spotify.com/artist/7HWCje6tPWnHnBHxXiwrsM" },
     { f: "2026", cat: "Lanzamiento", t: "Serenno, el álbum de 11 temas", d: "Otro capítulo del sonido Salsafro en el catálogo del sello.", img: "img/covers/serenno.webp", href: "https://open.spotify.com/artist/7HWCje6tPWnHnBHxXiwrsM" },
-    { f: "Catálogo", cat: "Hito", t: "Vacaciones Con Pablo supera 3,6 M de reproducciones", d: "La obra más escuchada del sello, por encima de Antava, Karely y Lele.", img: "img/covers/vacaciones-con-pablo.webp", href: "https://open.spotify.com/artist/7HWCje6tPWnHnBHxXiwrsM" },
+    { f: "Catálogo", cat: "Hito", t: "Vacaciones Con Pablo supera 3,8 M de reproducciones", d: "La obra más escuchada del sello, por encima de Antava, Karely y Lele.", img: "img/covers/vacaciones-con-pablo.webp", href: "https://open.spotify.com/artist/7HWCje6tPWnHnBHxXiwrsM" },
   ],
 
   // Grupo Cartel Music: divisiones
@@ -49,7 +49,7 @@ window.CM2 = {
     ["2014", "Diego Gasca empieza como Prey Hunter: DJ, productor y compositor en Cali, Colombia."],
     ["Oct 2022", "Nace Cartel Music, un sello independiente sin disquera detrás, con distribución por ONErpm y DistroKid."],
     ["2023", "Antava, Karely y Lele: tres obras del sello que hoy superan el millón de reproducciones cada una."],
-    ["2025", "Vacaciones Con Pablo llega a más de 3,6 M de reproducciones."],
+    ["2025", "Vacaciones Con Pablo llega a más de 3,8 M de reproducciones."],
     ["2026", "Golden Boy y Serenno, portal de demos y Cartel Music Publishing. El sello crece de Latinoamérica a Europa."],
   ],
   generos: ["Salsafro", "Afro House", "House", "Tech House", "Deep House", "Freseo", "Guaracha"],
