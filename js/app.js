@@ -465,7 +465,7 @@ async function createOrder(methodId) {
 const dlBase = (() => {
   const fixed = (window.PHD_FULL || "").replace(/\/+$/, ""), link = window.PHD_ENLACE || "";
   let found = { at: 0, url: "" };
-  const okUrl = (url) => (/^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(url) ? url : "");
+  const okUrl = (url) => (/^https:\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)*\.trycloudflare\.com$/.test(url) ? url : "");
   // raw.githubusercontent.com guarda cada archivo unos 5 minutos; la API de GitHub no, así que sirve cuando el PC acaba de abrir una dirección nueva.
   const viaApi = async () => {
     const m = /^https:\/\/raw\.githubusercontent\.com\/([^/]+)\/([^/]+)\/(.+)\/([^/?]+)$/.exec(link);
