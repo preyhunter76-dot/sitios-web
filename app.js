@@ -20,6 +20,14 @@
   if (!quieto) { const f = $("#foto"); let p = false;
     addEventListener("scroll", () => { if (p || scrollY > 1200) return; p = true; requestAnimationFrame(() => { f.style.transform = `translateY(${scrollY * .1}px)`; p = false; }); }, { passive: true }); }
 
+  // Videos: se reproducen sin sonido solo cuando se ven; el botón los pausa
+  const vids = $$(".espejo video"), btnV = $("#videos"), visibles = new Map(); let activos = !quieto;
+  const rotulo = () => (btnV.textContent = activos ? "Pausar videos" : "Reproducir videos");
+  const pon = (v) => (activos && visibles.get(v) ? v.play().catch(() => {}) : v.pause());
+  const vio = new IntersectionObserver((es) => es.forEach((e) => { visibles.set(e.target, e.isIntersecting); pon(e.target); }), { threshold: .2 });
+  vids.forEach((v) => vio.observe(v)); rotulo(); btnV.hidden = false;
+  btnV.addEventListener("click", () => { activos = !activos; rotulo(); vids.forEach(pon); });
+
   // Cotización: arma el mensaje y abre WhatsApp
   const form = $("#form"), el = form.elements, d = new Date();
   const hoy = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
