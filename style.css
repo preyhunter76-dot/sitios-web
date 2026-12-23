@@ -189,8 +189,8 @@ footer .greca{margin:0 calc(var(--pad)*-1) clamp(40px,5vw,70px)}
   .pasos{grid-template-columns:1fr 1fr}
   .lista a{grid-template-columns:1fr;gap:10px}
   .portada{height:auto;min-height:0;max-height:none;display:flex;flex-direction:column;background:var(--noche)}
-  .p-foto{position:relative;width:100%;height:min(56svh,640px);-webkit-mask:linear-gradient(0deg,transparent,#000 30%);mask:linear-gradient(0deg,transparent,#000 30%)}
-  .p-foto img{height:138%;margin-top:-38%;object-position:49% 100%}
+  .p-foto{position:relative;width:100%;height:max(min(56svh,640px),78vw);-webkit-mask:linear-gradient(0deg,transparent,#000 30%);mask:linear-gradient(0deg,transparent,#000 30%)}
+  .p-foto img{position:absolute;left:50%;bottom:-4%;translate:-49% 0;width:auto;max-width:none;height:max(145%,127vw);aspect-ratio:1229/1536}
   .p-txt{position:relative;left:auto;bottom:auto;max-width:none;padding:0 var(--pad) 60px;margin-top:-6px}
   h1{font-size:clamp(56px,18.5vw,150px)}
   .pie{grid-template-columns:1fr 1fr}.pie>b{grid-column:1/-1}
