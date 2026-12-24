@@ -18,7 +18,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://reynier-carrion.vercel.app/">
 <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
-<script>document.documentElement.classList.add("js")</script>
+<script>document.documentElement.classList.add("js");matchMedia("(prefers-reduced-motion: reduce)").matches||document.documentElement.classList.add("mueve")</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Person", "name": "Reynier Carrion Rodriguez", "alternateName": "Reynier Carrion", "jobTitle": ["Artista escénico", "Bailarín", "Performer", "Animador"], "description": "Reynier Carrion, artista escénico, bailarín, performer y animador de raíz afrocubana. Shows de baile, animación y activaciones de marca en Santiago y regiones.", "sameAs": ["https://www.instagram.com/reyniercarrion/", "https://www.instagram.com/carrionvibrante/"]}</script>
 <link rel="stylesheet" href="style.css">
 </head>
@@ -36,19 +36,21 @@
   </div>
 </header>
 <main id="contenido">
-<section class="portada" id="inicio">
-  <div class="p-foto"><img id="foto" src="img/reynier.webp" srcset="img/reynier-800.webp 800w, img/reynier.webp 1229w" sizes="(max-width:860px) 110vw, 66vw" width="1229" height="1536" fetchpriority="high" alt="Reynier Carrion de pie en una terraza al anochecer, con sombrero blanco, lentes oscuros y bata blanca con grecas doradas"></div>
-  <div class="p-txt">
-    <p class="p-pre">Artista, bailarín, performer y animador</p>
-    <h1><span><i>Reynier</i></span><span><i>Carrion</i></span></h1>
+<section class="portada" id="inicio" data-pin>
+  <div class="escena">
+    <div class="plano"><img src="img/reynier.webp" srcset="img/reynier-800.webp 800w, img/reynier.webp 1229w" sizes="110vw" width="1229" height="1536" fetchpriority="high" alt="Reynier Carrion de pie en una terraza al anochecer, con sombrero blanco, lentes oscuros y bata blanca con grecas doradas"></div>
+    <h1><span><i>Reynier</i></span> <span><i>Carrion</i></span></h1>
+    <div class="plano" aria-hidden="true"><img src="img/portada-corte.webp" width="1229" height="1536" alt=""></div>
+    <div class="p-txt">
+      <div><p class="p-pre">Artista, bailarín, performer y animador</p><p class="p-guia">Shows de baile y animación de raíz afrocubana para eventos, marcas y celebraciones en Santiago y regiones.</p></div>
+      <div class="fila"><a class="btn oro" href="#cotiza">Cotizar mi evento</a><a class="btn contorno" href="#shows">Ver los shows</a></div>
+    </div>
     <p class="p-gancho">Ritmo, presencia y energía.</p>
-    <p class="p-guia">Shows de baile y animación de raíz afrocubana para eventos, marcas y celebraciones en Santiago y regiones.</p>
-    <div class="fila"><a class="btn oro" href="#cotiza">Cotizar mi evento</a><a class="btn contorno" href="#shows">Ver los shows</a></div>
   </div>
 </section>
 
-<section class="ident" id="identidad">
-  <div class="retrato"><img src="img/retrato.webp" width="600" height="750" loading="lazy" alt="Retrato de Reynier Carrion mirando hacia un lado"></div>
+<section class="ident" id="identidad" data-pasa>
+  <div class="capas"><img class="atras" src="img/perfil.webp" width="1080" height="1351" loading="lazy" alt="Perfil de Reynier Carrion con lentes oscuros y cadena dorada"><img class="frente" src="img/retrato.webp" width="600" height="750" loading="lazy" alt="Retrato de Reynier Carrion mirando hacia un lado"></div>
   <div>
     <h2><span class="tapa"><i>Energía, elegancia</i></span><span class="tapa"><i>y conexión con</i></span><span class="tapa"><i>el público.</i></span></h2>
     <p class="guia">Reynier integra danza, ritmo, expresión corporal y presencia visual. Su trabajo cruza la cultura cubana y latina con lenguajes urbanos y contemporáneos.</p>
@@ -57,20 +59,37 @@
   </div>
 </section>
 
-<section class="espejo" id="estilo">
-  <div class="txt"><h2><span class="tapa"><i>Estilo frente</i></span><span class="tapa"><i>al espejo.</i></span></h2><p>Sombrero, pañuelo y actitud. La imagen también es parte del show.</p><button class="btn noche" type="button" id="videos" hidden>Pausar videos</button></div>
-  <video muted loop playsinline preload="none" poster="img/espejo-1.webp" width="1080" height="1920" aria-label="Reynier Carrion se ajusta un sombrero café frente a un espejo de marco dorado"><source src="video/espejo-1-720.mp4" type="video/mp4" media="(max-width:860px)"><source src="video/espejo-1.mp4" type="video/mp4"></video><video muted loop playsinline preload="none" poster="img/espejo-2.webp" width="1080" height="1920" aria-label="Reynier Carrion toma un sombrero, se lo pone y posa frente al espejo"><source src="video/espejo-2-720.mp4" type="video/mp4" media="(max-width:860px)"><source src="video/espejo-2.mp4" type="video/mp4"></video>
+<section class="danza" id="danza" data-pin>
+  <div class="escena">
+    <p class="gig uno" aria-hidden="true">Tú <br>deslizas,</p>
+    <div class="cuadro"><canvas id="lienzo" width="640" height="960" role="img" aria-label="Reynier baila con chaqueta turquesa y sombrero negro. El movimiento avanza al deslizar la página."></canvas><img src="cuadros/00.webp" width="640" height="960" loading="lazy" alt=""></div>
+    <p class="gig seg" aria-hidden="true">él <br>baila.</p>
+    <h2 class="oculto">Tú deslizas, él baila.</h2>
+  </div>
+</section>
+
+<section class="rollo" id="estilo" data-pin>
+  <div class="escena">
+    <div class="cab"><h2 class="titular"><span class="tapa"><i>El vestuario</i></span><span class="tapa"><i>también actúa.</i></span></h2><p>Trajes, sombreros y color. Cada look se elige según el concepto del evento.</p></div>
+    <div class="tira" tabindex="0" role="group" aria-label="Fotos de vestuario"><ul><li style="--r:1.0000" data-n="01"><img src="img/rayas-1.webp" width="1080" height="1080" loading="lazy" alt="Reynier de pie en una escalinata con chaqueta a rayas y sombrero de paja"></li><li style="--r:0.6647" data-n="02"><img src="img/azul-4.webp" width="900" height="1354" loading="lazy" alt="Reynier de traje azul y lentes oscuros mirando a la cámara"></li><li style="--r:1.0000" data-n="03"><img src="img/rayas-3.webp" width="1080" height="1080" loading="lazy" alt="Perfil de Reynier con sombrero de paja y chaqueta a rayas"></li><li style="--r:0.8006" data-n="04"><img src="img/turquesa.webp" width="1080" height="1349" loading="lazy" alt="Reynier con chaqueta turquesa y bolso amarillo al hombro"></li><li style="--r:0.6647" data-n="05"><img src="img/azul-5.webp" width="900" height="1354" loading="lazy" alt="Reynier camina de traje azul por una vereda con árboles de otoño"></li><li style="--r:1.0000" data-n="06"><img src="img/verde.webp" width="1080" height="1080" loading="lazy" alt="Reynier sentado con traje verde petróleo, cuello alto blanco y lentes blancos"></li><li style="--r:0.7500" data-n="07"><img src="img/paja-2.webp" width="1080" height="1440" loading="lazy" alt="Reynier camina con sombrero de paja y bolso de cuero"></li><li style="--r:0.6647" data-n="08"><img src="img/azul-6.webp" width="900" height="1354" loading="lazy" alt="Reynier de traje azul de cuerpo entero"></li><li style="--r:1.0000" data-n="09"><img src="img/rayas-2.webp" width="1080" height="1080" loading="lazy" alt="Reynier se acomoda la chaqueta a rayas en una escalinata"></li></ul></div>
+  </div>
 </section>
 
 <section class="claro" id="shows">
   <div class="cab"><h2 class="titular"><span class="tapa"><i>Siete formatos</i></span><span class="tapa"><i>de show.</i></span></h2><p>Se contratan por separado o se combinan en una propuesta integral. Elige uno para empezar tu cotización.</p></div>
-  <ul class="lista"><li><a href="#cotiza" data-formato="Show individual"><h3>Show individual</h3><p>Presentación solista con repertorio y estilo adaptables. Ideal para aperturas, intervenciones y momentos centrales.</p><span class="ir">Cotizar</span></a></li><li><a href="#cotiza" data-formato="Show acompañado"><h3>Show acompañado</h3><p>Dúo o bailarines colaboradores, con mayor despliegue coreográfico y visual.</p><span class="ir">Cotizar</span></a></li><li><a href="#cotiza" data-formato="Animación y conducción"><h3>Animación y conducción</h3><p>Interacción con el público, presentación de momentos y ambiente durante el evento. Dura de 30 a 40 minutos.</p><span class="ir">Cotizar</span></a></li><li><a href="#cotiza" data-formato="Animación + baile"><h3>Animación + baile</h3><p>Conducción, interacción y performance coreográfica en un solo paquete.</p><span class="ir">Cotizar</span></a></li><li><a href="#cotiza" data-formato="Activaciones de marca"><h3>Activaciones de marca</h3><p>Intervenciones artísticas para campañas, lanzamientos, promociones y eventos comerciales.</p><span class="ir">Cotizar</span></a></li><li><a href="#cotiza" data-formato="Performance temática"><h3>Performance temática</h3><p>Un show diseñado según el concepto, el vestuario, la música y el estilo de la producción.</p><span class="ir">Cotizar</span></a></li><li><a href="#cotiza" data-formato="Clases y experiencias"><h3>Clases y experiencias</h3><p>Sesiones participativas de ritmos cubanos y latinos para grupos, empresas y celebraciones.</p><span class="ir">Cotizar</span></a></li></ul>
+  <div class="progr"><ul class="lista"><li><a href="#cotiza" data-formato="Show individual"><h3>Show individual</h3><p>Presentación solista con repertorio y estilo adaptables. Ideal para aperturas, intervenciones y momentos centrales.</p><span class="ir">Cotizar</span></a></li><li><a href="#cotiza" data-formato="Show acompañado"><h3>Show acompañado</h3><p>Dúo o bailarines colaboradores, con mayor despliegue coreográfico y visual.</p><span class="ir">Cotizar</span></a></li><li><a href="#cotiza" data-formato="Animación y conducción"><h3>Animación y conducción</h3><p>Interacción con el público, presentación de momentos y ambiente durante el evento. Dura de 30 a 40 minutos.</p><span class="ir">Cotizar</span></a></li><li><a href="#cotiza" data-formato="Animación + baile"><h3>Animación + baile</h3><p>Conducción, interacción y performance coreográfica en un solo paquete.</p><span class="ir">Cotizar</span></a></li><li><a href="#cotiza" data-formato="Activaciones de marca"><h3>Activaciones de marca</h3><p>Intervenciones artísticas para campañas, lanzamientos, promociones y eventos comerciales.</p><span class="ir">Cotizar</span></a></li><li><a href="#cotiza" data-formato="Performance temática"><h3>Performance temática</h3><p>Un show diseñado según el concepto, el vestuario, la música y el estilo de la producción.</p><span class="ir">Cotizar</span></a></li><li><a href="#cotiza" data-formato="Clases y experiencias"><h3>Clases y experiencias</h3><p>Sesiones participativas de ritmos cubanos y latinos para grupos, empresas y celebraciones.</p><span class="ir">Cotizar</span></a></li></ul>
+  <div class="carta"><div class="giro"><img src="img/f-solo.webp" width="720" height="960" loading="lazy" alt="Reynier baila con chaqueta turquesa y sombrero negro" class=on><img src="img/f-pareja.webp" width="600" height="800" loading="lazy" alt="Reynier baila en pareja con chaleco rojo y sombrero blanco"><img src="img/f-brazos.webp" width="720" height="961" loading="lazy" alt="Reynier baila en la calle con traje blanco"><img src="img/f-giro.webp" width="720" height="961" loading="lazy" alt="Reynier sonríe y lanza una patada en pleno baile con traje blanco"><img src="img/paja-1.webp" width="1080" height="1440" loading="lazy" alt="Reynier posa agachado con sombrero de paja y un bolso de cuero"><img src="img/espejo-2.webp" width="720" height="1280" loading="lazy" alt="Reynier con sombrero café y pañuelo naranjo frente a un espejo"><img src="img/f-clase.webp" width="600" height="722" loading="lazy" alt="Reynier dirige una clase de baile"></div></div></div>
   <p class="nota">La duración de los shows y paquetes se define según el repertorio, la cantidad de artistas y la producción.</p>
 </section>
 
-<section class="tray" id="trayectoria">
+<section class="espejo" id="espejo" data-pasa>
+  <div class="cab"><h2 class="titular"><span class="tapa"><i>Estilo frente</i></span><span class="tapa"><i>al espejo.</i></span></h2><div><p>Blanco por fuera, fuego cubano por dentro.</p><button class="btn noche" type="button" id="videos" hidden>Pausar videos</button></div></div>
+  <div class="tri"><video muted loop playsinline preload="none" poster="img/espejo-1.webp" width="1080" height="1920" aria-label="Reynier Carrion se ajusta un sombrero café frente a un espejo de marco dorado"><source src="video/espejo-1-720.mp4" type="video/mp4" media="(max-width:860px)"><source src="video/espejo-1.mp4" type="video/mp4"></video><video muted loop playsinline preload="none" poster="img/blanco.webp" width="1080" height="1620" aria-label="Reynier Carrion baila en la calle con traje blanco"><source src="video/blanco-720.mp4" type="video/mp4" media="(max-width:860px)"><source src="video/blanco.mp4" type="video/mp4"></video><video muted loop playsinline preload="none" poster="img/espejo-2.webp" width="1080" height="1920" aria-label="Reynier Carrion toma un sombrero, se lo pone y posa frente al espejo"><source src="video/espejo-2-720.mp4" type="video/mp4" media="(max-width:860px)"><source src="video/espejo-2.mp4" type="video/mp4"></video></div>
+</section>
+
+<section class="tray" id="trayectoria" data-pasa>
   <div class="cab"><h2 class="titular"><span class="tapa"><i>Trayectoria.</i></span></h2><p>Espectáculos, televisión, campañas, eventos de marca, espacios culturales y clases de danza.</p></div>
-  <div class="anos"><div class="baile"><img src="img/baile.webp" srcset="img/baile-800.webp 800w, img/baile.webp 1365w" sizes="(max-width:860px) 92vw, 42vw" width="1365" height="2048" loading="lazy" alt="Reynier Carrion bailando en la calle con traje azul y zapatos de cuero"><p class="cifra">10<small>años de carrera<br>profesional</small></p></div><ul class="creditos"><li><h3>Agencia Agosin</h3><p>Bailarín principal en la Gira Nacional de Verano.</p></li><li><h3>Mi Nombre Es, televisión</h3><p>Bailarín de staff en presentaciones temáticas asociadas a Amy Winehouse y Bruno Mars.</p></li><li><h3>Havana Club / Pernod Ricard</h3><p>Bailarín, anfitrión y apoyo de producción en acciones de marca vinculadas a la cultura cubana.</p></li><li><h3>Power Peralta</h3><p>Participación en piezas publicitarias y audiovisuales.</p></li><li><h3>Galería Asociación Somos Felices</h3><p>Coordinación general, gestión comunitaria e instrucción de danza, 2020.</p></li><li><h3>Centro Deportivo Nitram</h3><p>Instructor de baile y actividad física en Providencia.</p></li></ul></div>
+  <div class="anos"><div class="baile"><img src="img/azul-1.webp" width="900" height="1354" loading="lazy" alt=""><img src="img/azul-2.webp" width="900" height="1354" loading="lazy" alt=""><img src="img/baile.webp" width="1365" height="2048" loading="lazy" alt="Reynier Carrion bailando en la calle con traje azul y zapatos de cuero" class=on><img src="img/azul-3.webp" width="900" height="1354" loading="lazy" alt=""><p class="cifra">10<small>años de carrera<br>profesional</small></p></div><ul class="creditos"><li><h3>Agencia Agosin</h3><p>Bailarín principal en la Gira Nacional de Verano.</p></li><li><h3>Mi Nombre Es, televisión</h3><p>Bailarín de staff en presentaciones temáticas asociadas a Amy Winehouse y Bruno Mars.</p></li><li><h3>Havana Club / Pernod Ricard</h3><p>Bailarín, anfitrión y apoyo de producción en acciones de marca vinculadas a la cultura cubana.</p></li><li><h3>Power Peralta</h3><p>Participación en piezas publicitarias y audiovisuales.</p></li><li><h3>Galería Asociación Somos Felices</h3><p>Coordinación general, gestión comunitaria e instrucción de danza, 2020.</p></li><li><h3>Centro Deportivo Nitram</h3><p>Instructor de baile y actividad física en Providencia.</p></li></ul></div>
 </section>
 
 <section class="quien" aria-label="Tipos de evento y clientes: eventos corporativos, matrimonios, discotecas y clubes, hoteles y restaurantes, agencias btl, productoras, festivales, celebraciones privadas, centros culturales, municipios"><div aria-hidden="true"><span>Eventos corporativos</span><span>Matrimonios</span><span>Discotecas y clubes</span><span>Hoteles y restaurantes</span><span>Agencias BTL</span><span>Productoras</span><span>Festivales</span><span>Celebraciones privadas</span><span>Centros culturales</span><span>Municipios</span><span>Eventos corporativos</span><span>Matrimonios</span><span>Discotecas y clubes</span><span>Hoteles y restaurantes</span><span>Agencias BTL</span><span>Productoras</span><span>Festivales</span><span>Celebraciones privadas</span><span>Centros culturales</span><span>Municipios</span></div></section>
@@ -105,8 +124,8 @@
   </form>
 </section>
 
-<section class="cierre">
-  <img src="img/cielo.webp" width="1229" height="560" loading="lazy" alt="">
+<section class="cierre" data-pasa>
+  <picture><source media="(max-width:860px)" srcset="img/noche-azul-m.webp"><img src="img/noche-azul.webp" width="1600" height="784" loading="lazy" alt="Reynier Carrion sonríe con abrigo oscuro, chaleco azul y lentes oscuros"></picture>
   <div><h2><span class="tapa"><i>Experiencias que</i></span><span class="tapa"><i>se recuerdan.</i></span></h2><p>Fechas sujetas a confirmación de agenda. Los eventos en regiones se evalúan con traslado y logística.</p>
   <div class="fila"><a class="btn oro" href="https://wa.me/56928849831?text=Hola%20Reynier%2C%20quiero%20cotizar%20una%20presentaci%C3%B3n." target="_blank" rel="noopener">Escribir por WhatsApp</a><a class="btn contorno" href="https://www.instagram.com/reyniercarrion/" target="_blank" rel="noopener">Ver Instagram</a></div></div>
 </section>
@@ -116,7 +135,7 @@
   <div class="pie"><b>Reynier<br>Carrion</b>
     <div><p>Sitio</p><a href="#identidad">Identidad</a><a href="#shows">Shows</a><a href="#trayectoria">Trayectoria</a><a href="#proceso">Proceso</a><a href="#produccion">Producción</a></div>
     <div><p>Contrataciones</p><a href="https://wa.me/56928849831?text=Hola%20Reynier%2C%20quiero%20cotizar%20una%20presentaci%C3%B3n." target="_blank" rel="noopener">+56 9 2884 9831</a><a href="https://www.instagram.com/reyniercarrion/" target="_blank" rel="noopener">@reyniercarrion</a><a href="https://www.instagram.com/carrionvibrante/" target="_blank" rel="noopener">@carrionvibrante</a></div></div>
-  <div class="legal"><span>Reynier Carrion Rodriguez</span><span>© 2026</span></div>
+  <div class="legal"><span>Reynier Carrion Rodriguez</span><span>Fotos del traje azul en la calle: <a href="https://www.instagram.com/mati.pr/" target="_blank" rel="noopener">@mati.pr</a></span><span>© 2026</span></div>
 </footer>
 <script src="app.js"></script>
 </body>
