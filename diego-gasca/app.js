@@ -250,7 +250,7 @@
   /* ——— Tema claro / oscuro ——— */
   const themeBtn = $("#themeBtn");
   const setTheme = (dark) => { document.documentElement.dataset.theme = dark ? "dark" : "light"; themeBtn.setAttribute("aria-pressed", String(dark));
-    themeBtn.setAttribute("aria-label", dark ? T("Modo claro", "Light mode") : T("Modo oscuro", "Dark mode")); try { localStorage.setItem("dg-theme", dark ? "dark" : "light"); } catch {} };
+    themeBtn.setAttribute("aria-label", dark ? T("Modo claro", "Light mode") : T("Modo oscuro", "Dark mode")); try { localStorage.setItem("dg-theme2", dark ? "dark" : "light"); } catch {} };
   setTheme(document.documentElement.dataset.theme === "dark");
   themeBtn.addEventListener("click", () => { setTheme(document.documentElement.dataset.theme !== "dark"); navState(); });
 
